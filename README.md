@@ -42,6 +42,14 @@ npm run storefront:dev
 
 The backend runs at `http://localhost:9000` and the storefront at `http://localhost:8000`. Configure the storefront's `apps/storefront/.env.local` from its template and set the publishable Medusa key after creating it in the backend.
 
+## Tenant and seller setup
+
+Set `TENANT_PLATFORM_DOMAIN` to the base domain used for store subdomains. The example uses `localhost`; a local tenant can use a host such as `alpha.localhost`.
+
+A platform administrator provisions a tenant with `POST /admin/tenants` using `{ "name": "Alpha", "slug": "alpha", "domain": "alpha.localhost" }`, then issues an invitation with `POST /admin/tenants/{tenant_id}/invitations`. The invitation response includes a one-time token for out-of-band delivery; this foundation does not send invitation email.
+
+The invited seller registers through `POST /auth/seller/seller-emailpass/register` with the invited email and a password of at least 12 characters. They then accept the invitation by posting its ID and token to `POST /seller/invitations/accept` on the tenant's host, using the registration bearer token. Seller requests use a separate actor/provider from Medusa Admin and are denied unless the authenticated identity has an active membership in the host-resolved tenant.
+
 ## Tests and builds
 
 Run the PostgreSQL bootstrap tests without a live database:
@@ -55,6 +63,8 @@ Run the backend unit tests and build the storefront from the project root:
 
 ```powershell
 npm run test:unit --workspace=@dtc/backend
+npm run test:unit --workspace=@dtc/backend -- --runTestsByPath src/modules/tenant/__tests__/tenant-isolation.unit.spec.ts
+npm run build --workspace=@dtc/backend
 npm run build --workspace=@dtc/storefront
 ```
 
@@ -68,4 +78,4 @@ apps/
 └── storefront/   # Next.js storefront
 ```
 
-Tenant authorization, licensed catalog import, host routing, and checkout preparation are implemented in subsequent plan tasks. Do not treat this starter as production-ready: tenant isolation, Bricqer onboarding, live inventory synchronization, and payment behavior must be completed and verified before launch.
+Tenant records, seller authentication, host validation, membership checks, and tenant-product linkage provide the isolation foundation. Licensed catalog import, storefront host routing, and checkout preparation remain in subsequent plan tasks. Do not treat this starter as production-ready: tenant-scoped commerce APIs, Bricqer onboarding, live inventory synchronization, and payment behavior must be completed and verified before launch.

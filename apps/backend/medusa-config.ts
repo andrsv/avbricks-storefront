@@ -1,6 +1,11 @@
-import { loadEnv, defineConfig } from '@medusajs/framework/utils'
+import {
+  ContainerRegistrationKeys,
+  loadEnv,
+  defineConfig,
+  Modules,
+} from "@medusajs/framework/utils"
 
-loadEnv(process.env.NODE_ENV || 'development', process.cwd())
+loadEnv(process.env.NODE_ENV || "development", process.cwd())
 
 module.exports = defineConfig({
   projectConfig: {
@@ -11,6 +16,32 @@ module.exports = defineConfig({
       authCors: process.env.AUTH_CORS!,
       jwtSecret: process.env.JWT_SECRET,
       cookieSecret: process.env.COOKIE_SECRET,
-    }
-  }
+      authMethodsPerActor: {
+        customer: ["emailpass"],
+        user: ["emailpass"],
+        seller: ["seller-emailpass"],
+      },
+    },
+  },
+  modules: [
+    {
+      resolve: "@medusajs/medusa/auth",
+      dependencies: [Modules.CACHE, ContainerRegistrationKeys.LOGGER],
+      options: {
+        providers: [
+          {
+            resolve: "@medusajs/medusa/auth-emailpass",
+            id: "emailpass",
+          },
+          {
+            resolve: "./src/modules/tenant/auth/seller-emailpass",
+            id: "seller-emailpass",
+          },
+        ],
+      },
+    },
+    {
+      resolve: "./src/modules/tenant",
+    },
+  ],
 })
