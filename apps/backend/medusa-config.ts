@@ -43,5 +43,8 @@ module.exports = defineConfig({
     {
       resolve: "./src/modules/tenant",
     },
+    {
+      resolve: "./src/modules/catalog",
+    },
   ],
 })
