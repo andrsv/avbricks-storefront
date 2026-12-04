@@ -1,5 +1,6 @@
 import { HttpTypes } from "@medusajs/types"
 import { NextRequest, NextResponse } from "next/server"
+import { createTenantForwardingHeaders } from "@lib/tenant-context"
 
 const BACKEND_URL = process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL
 const PUBLISHABLE_API_KEY = process.env.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY
@@ -10,23 +11,24 @@ const regionMapCache = {
   regionMapUpdated: Date.now(),
 }
 
-async function getRegionMap(cacheId: string) {
+async function getRegionMap(
+  cacheId: string,
+  tenantHeaders: Record<string, string>,
+) {
   const { regionMap, regionMapUpdated } = regionMapCache
 
   if (!BACKEND_URL) {
-    throw new Error(
-      "Middleware.ts: Error fetching regions. Did you set up regions in your Medusa Admin and define a NEXT_PUBLIC_MEDUSA_BACKEND_URL environment variable."
-    )
+    throw new Error("NEXT_PUBLIC_MEDUSA_BACKEND_URL must be configured")
   }
 
   if (
     !regionMap.keys().next().value ||
     regionMapUpdated < Date.now() - 3600 * 1000
   ) {
-    // Fetch regions from Medusa. We can't use the JS client here because middleware is running on Edge and the client needs a Node environment.
     const response = await fetch(`${BACKEND_URL}/store/regions`, {
       method: "GET",
       headers: {
+        ...tenantHeaders,
         "x-publishable-api-key": PUBLISHABLE_API_KEY!,
       },
       next: {
@@ -37,78 +39,90 @@ async function getRegionMap(cacheId: string) {
     })
 
     if (!response.ok) {
-      throw new Error(`Backend returned ${response.status}`)
+      throw new Error(`Backend returned ${response.status} while loading regions`)
     }
 
-    const json = await response.json()
-
-    const { regions } = json
-
+    const { regions } = await response.json()
     if (!regions?.length) {
       return new Map<string, HttpTypes.StoreRegion>()
     }
 
-    // Create a map of country codes to regions.
     regions.forEach((region: HttpTypes.StoreRegion) => {
-      region.countries?.forEach((c) => {
-        regionMapCache.regionMap.set(c.iso_2 ?? "", region)
+      region.countries?.forEach((country) => {
+        regionMapCache.regionMap.set(country.iso_2 ?? "", region)
       })
     })
-
     regionMapCache.regionMapUpdated = Date.now()
   }
 
   return regionMapCache.regionMap
 }
 
-/**
- * Resolves the country code from the URL, falling back to the store default.
- * Not IP-based, so crawlers and AI agents get a stable redirect.
- */
 async function getCountryCode(
   request: NextRequest,
-  regionMap: Map<string, HttpTypes.StoreRegion | number>
+  regionMap: Map<string, HttpTypes.StoreRegion>,
 ) {
-  let countryCode
-
   const urlCountryCode = request.nextUrl.pathname.split("/")[1]?.toLowerCase()
-
-  if (urlCountryCode && regionMap.has(urlCountryCode)) {
-    countryCode = urlCountryCode
-  } else if (regionMap.has(DEFAULT_REGION)) {
-    countryCode = DEFAULT_REGION
-  } else if (regionMap.keys().next().value) {
-    countryCode = regionMap.keys().next().value
-  }
-
-  return countryCode
+  if (urlCountryCode && regionMap.has(urlCountryCode)) return urlCountryCode
+  if (regionMap.has(DEFAULT_REGION)) return DEFAULT_REGION
+  return regionMap.keys().next().value
 }
 
-/**
- * Middleware to handle region selection and onboarding status.
- */
+function getDownstreamHeaders(request: NextRequest, host: string, signature: string) {
+  const headers = new Headers(request.headers)
+  headers.set("x-storefront-host", host)
+  headers.set("x-storefront-signature", signature)
+  return headers
+}
+
 export async function middleware(request: NextRequest) {
-  if (request.nextUrl.pathname.includes(".")) {
-    return NextResponse.next()
+  const host = request.headers.get("host")
+  if (!host || !BACKEND_URL) {
+    return NextResponse.json({ error: "Storefront host could not be validated" }, { status: 503 })
   }
 
+  let forwardedHeaders: Awaited<ReturnType<typeof createTenantForwardingHeaders>>
+  try {
+    forwardedHeaders = await createTenantForwardingHeaders(host)
+  } catch {
+    return NextResponse.json({ error: "Storefront host could not be validated" }, { status: 503 })
+  }
+
+  let tenantResponse: Response
+  try {
+    tenantResponse = await fetch(`${BACKEND_URL}/storefront/tenant`, {
+      method: "GET",
+      headers: forwardedHeaders,
+      cache: "no-store",
+    })
+  } catch {
+    return NextResponse.json({ error: "Storefront host validation is unavailable" }, { status: 503 })
+  }
+  if (!tenantResponse.ok) {
+    const status = tenantResponse.status === 404 ? 404 : 503
+    return NextResponse.json({ error: "No storefront is registered for this host" }, { status })
+  }
+
+  const downstreamHeaders = getDownstreamHeaders(
+    request,
+    host,
+    forwardedHeaders["x-storefront-signature"],
+  )
   const cacheIdCookie = request.cookies.get("_medusa_cache_id")
   const cacheId = cacheIdCookie?.value || crypto.randomUUID()
-
-  const regionMap = await getRegionMap(cacheId)
+  const regionMap = await getRegionMap(cacheId, forwardedHeaders)
   const countryCode = await getCountryCode(request, regionMap)
-
-  // if the country code is available, use it, otherwise use the default region
   const country = countryCode || DEFAULT_REGION
   const firstPathSegment = request.nextUrl.pathname.split("/")[1]?.toLowerCase()
   const urlHasCountry = firstPathSegment === country.toLowerCase()
+  const next = () => NextResponse.next({ request: { headers: downstreamHeaders } })
 
-  // Serve the default region at "/" instead of redirecting, so agents and
-  // crawlers get the storefront content directly from the root URL.
   if (urlHasCountry || request.nextUrl.pathname === "/") {
     const response = urlHasCountry
-      ? NextResponse.next()
-      : NextResponse.rewrite(new URL(`/${country}`, request.url))
+      ? next()
+      : NextResponse.rewrite(new URL(`/${country}`, request.url), {
+          request: { headers: downstreamHeaders },
+        })
     if (!cacheIdCookie) {
       response.cookies.set("_medusa_cache_id", cacheId, {
         maxAge: 60 * 60 * 24,
@@ -117,12 +131,8 @@ export async function middleware(request: NextRequest) {
     return response
   }
 
-  // if the url doesn't have the country, redirect to it
-  const redirectPath =
-    request.nextUrl.pathname === "/" ? "" : request.nextUrl.pathname
-  const queryString = request.nextUrl.search || ""
-  const redirectUrl = `${request.nextUrl.origin}/${country}${redirectPath}${queryString}`
-
+  const redirectPath = request.nextUrl.pathname === "/" ? "" : request.nextUrl.pathname
+  const redirectUrl = `${request.nextUrl.origin}/${country}${redirectPath}${request.nextUrl.search}`
   return NextResponse.redirect(redirectUrl, 307)
 }
 

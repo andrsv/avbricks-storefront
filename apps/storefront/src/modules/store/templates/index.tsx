@@ -1,40 +1,49 @@
-"use client"
+import { listProducts } from "@lib/data/products"
+import { getRegion } from "@lib/data/regions"
+import ProductPreview from "@modules/products/components/product-preview"
+import { Pagination } from "@modules/store/components/pagination"
+import SearchForm from "@modules/search/components/search-form"
 
-import type { SearchClient } from "instantsearch.js"
-import { Configure, InstantSearch } from "react-instantsearch"
+const PRODUCT_LIMIT = 24
 
-import { PRODUCT_INDEX_NAME, searchClient } from "@lib/search-client"
-import StoreHits from "@modules/store/components/store-hits"
-import StoreRefinements from "@modules/store/components/store-refinements"
-import StoreSearchBox from "@modules/store/components/store-search-box"
+const StoreTemplate = async ({
+  countryCode,
+  page = 1,
+}: {
+  countryCode: string
+  page?: number
+}) => {
+  const region = await getRegion(countryCode)
+  if (!region) return null
 
-const PRODUCT_LIMIT = 12
+  const { response } = await listProducts({
+    pageParam: page,
+    countryCode,
+    queryParams: { limit: PRODUCT_LIMIT },
+  })
+  const totalPages = Math.ceil(response.count / PRODUCT_LIMIT)
 
-const StoreTemplate = ({ currencyCode }: { currencyCode: string }) => {
   return (
     <div className="py-6 content-container" data-testid="category-container">
       <div className="mb-8 text-2xl-semi">
-        <h1 data-testid="store-page-title">All products</h1>
+        <h1 data-testid="store-page-title">Loose parts</h1>
       </div>
-
-      <div className="flex flex-col small:flex-row small:items-start">
-        <InstantSearch
-          indexName={PRODUCT_INDEX_NAME}
-          searchClient={searchClient as unknown as SearchClient}
-          routing
-          future={{ preserveSharedStateOnUnmount: true }}
-        >
-          <Configure hitsPerPage={PRODUCT_LIMIT} />
-          <StoreRefinements currencyCode={currencyCode} />
-          <div className="w-full min-w-0">
-            <StoreSearchBox />
-            <StoreHits
-              hitsPerPage={PRODUCT_LIMIT}
-              currencyCode={currencyCode}
-            />
-          </div>
-        </InstantSearch>
-      </div>
+      <SearchForm countryCode={countryCode} className="mb-8 max-w-xl" />
+      {response.products.length ? (
+        <ul className="grid grid-cols-2 w-full small:grid-cols-3 medium:grid-cols-4 gap-x-6 gap-y-8">
+          {response.products.map((product) => (
+            <li key={product.id}>
+              <ProductPreview product={product} region={region} />
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="text-ui-fg-subtle">No loose parts are available in this storefront yet.</p>
+      )}
+      {totalPages > 1 && <Pagination page={page} totalPages={totalPages} />}
+      <p className="mt-8 text-small-regular text-ui-fg-subtle">
+        Prices and availability will be confirmed after inventory synchronization.
+      </p>
     </div>
   )
 }

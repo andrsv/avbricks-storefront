@@ -1,11 +1,12 @@
 import { sdk } from "@lib/config"
+import { getAuthHeaders } from "@lib/data/cookies"
 import { activateCart } from "@lib/util/server-cart"
 import { getRequestOrigin } from "@lib/util/site"
 import { NextResponse } from "next/server"
 
 const NO_STORE = { "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" }
 
-/** UCP checkout `continue_url`: hands an agent-built cart to the buyer for payment. */
+/** UCP checkout `continue_url`: opens the buyer-facing checkout preparation page. */
 export async function GET(
   request: Request,
   { params }: { params: Promise<{ countryCode: string; cartId: string }> }
@@ -13,9 +14,11 @@ export async function GET(
   const { countryCode, cartId } = await params
 
   try {
-    const { cart } = await sdk.store.cart.retrieve(cartId, {
-      fields: "id,completed_at,metadata",
-    })
+    const { cart } = await sdk.store.cart.retrieve(
+      cartId,
+      { fields: "id,completed_at,metadata" },
+      await getAuthHeaders(),
+    )
     if (cart.completed_at || cart.metadata?.ucp_canceled === true) {
       throw new Error("Cart is no longer open")
     }

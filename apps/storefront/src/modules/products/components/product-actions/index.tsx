@@ -3,7 +3,6 @@
 import { addToCart } from "@lib/data/cart"
 import { useIntersection } from "@lib/hooks/use-in-view"
 import { notifyCartUpdated } from "@lib/util/cart-events"
-import { isVariantInStock } from "@lib/util/inventory"
 import { HttpTypes } from "@medusajs/types"
 import { Button } from "@modules/common/components/ui"
 import Divider from "@modules/common/components/divider"
@@ -11,7 +10,6 @@ import OptionSelect from "@modules/products/components/product-actions/option-se
 import { isEqual } from "lodash"
 import { useParams, usePathname } from "next/navigation"
 import { FormEvent, useEffect, useMemo, useRef, useState } from "react"
-import ProductPrice from "../product-price"
 import MobileActions from "./mobile-actions"
 import { useRouter } from "next/navigation"
 
@@ -31,7 +29,7 @@ const optionsAsKeymap = (
 }
 
 const getDefaultVariant = (product: HttpTypes.StoreProduct) =>
-  product.variants?.find(isVariantInStock) ?? product.variants?.[0]
+  product.variants?.[0]
 
 export default function ProductActions({
   product,
@@ -105,11 +103,6 @@ export default function ProductActions({
     router.replace(pathname + "?" + params.toString())
   }, [selectedVariant, isValidVariant, isUrlVariantApplied])
 
-  const inStock = useMemo(
-    () => isVariantInStock(selectedVariant),
-    [selectedVariant]
-  )
-
   const actionsRef = useRef<HTMLDivElement>(null)
 
   const inView = useIntersection(actionsRef, "0px")
@@ -179,21 +172,13 @@ export default function ProductActions({
             )}
           </div>
 
-          <ProductPrice product={product} variant={selectedVariant} />
-
-          {selectedVariant && isValidVariant && (
-            <p
-              className="text-small-regular text-ui-fg-subtle"
-              data-testid="product-availability"
-            >
-              {inStock ? "In stock" : "Out of stock"}
-            </p>
-          )}
+          <p className="text-small-regular text-ui-fg-subtle">
+            Price and availability will be confirmed after inventory synchronization.
+          </p>
 
           <Button
             type="submit"
             disabled={
-              !inStock ||
               !selectedVariant ||
               !!disabled ||
               isAdding ||
@@ -206,8 +191,8 @@ export default function ProductActions({
           >
             {!selectedVariant
               ? "Select variant"
-              : !inStock || !isValidVariant
-              ? "Out of stock"
+              : !isValidVariant
+              ? "Select a valid variant"
               : "Add to cart"}
           </Button>
         </form>
@@ -216,7 +201,6 @@ export default function ProductActions({
           variant={selectedVariant}
           options={options}
           updateOptions={setOptionValue}
-          inStock={inStock}
           handleAddToCart={handleAddToCart}
           isAdding={isAdding}
           show={!inView}

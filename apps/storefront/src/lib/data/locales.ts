@@ -1,7 +1,7 @@
 "use server"
 
 import { sdk } from "@lib/config"
-import { getCacheOptions } from "./cookies"
+import { getAuthHeaders, getCacheOptions } from "./cookies"
 
 export type Locale = {
   code: string
@@ -13,6 +13,7 @@ export type Locale = {
  * Returns null if the endpoint returns 404 (locales not configured).
  */
 export const listLocales = async (): Promise<Locale[] | null> => {
+  const headers = await getAuthHeaders()
   const next = {
     ...(await getCacheOptions("locales")),
   }
@@ -20,6 +21,7 @@ export const listLocales = async (): Promise<Locale[] | null> => {
   return sdk.client
     .fetch<{ locales: Locale[] }>(`/store/locales`, {
       method: "GET",
+      headers,
       next,
       cache: "force-cache",
     })

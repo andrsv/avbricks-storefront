@@ -1,4 +1,5 @@
-import { sdk } from "@lib/config"
+import { headers } from "next/headers"
+import { listProducts } from "@lib/data/products"
 import { listRegions } from "@lib/data/regions"
 import { getSiteOrigin, listCountryCodes } from "@lib/util/site"
 import type { MetadataRoute } from "next"
@@ -12,7 +13,7 @@ const STATIC_PATHS = [
   "/privacy",
   "/contact",
 ]
-const PAGE_SIZE = 200
+const PAGE_SIZE = 100
 
 type Page<T> = { items: T[]; count: number }
 
@@ -29,28 +30,27 @@ async function listAll<T>(fetchPage: (offset: number) => Promise<Page<T>>) {
 
 type Entry = { handle?: string | null; updated_at?: string | Date | null }
 
-export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const query = { fields: "handle,updated_at", limit: PAGE_SIZE }
+export const dynamic = "force-dynamic"
 
-  const [origin, regions, products, categories, collections] = await Promise.all([
-    getSiteOrigin(),
-    listRegions(),
-    listAll<Entry>((offset) =>
-      sdk.store.product
-        .list({ ...query, offset })
-        .then((res) => ({ items: res.products, count: res.count }))
-    ),
-    listAll<Entry>((offset) =>
-      sdk.store.category
-        .list({ ...query, offset })
-        .then((res) => ({ items: res.product_categories, count: res.count }))
-    ),
-    listAll<Entry>((offset) =>
-      sdk.store.collection
-        .list({ ...query, offset })
-        .then((res) => ({ items: res.collections, count: res.count }))
-    ),
-  ])
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const requestHeaders = await headers()
+  const host = requestHeaders.get("x-storefront-host") ?? requestHeaders.get("host")
+  const protocol = requestHeaders.get("x-forwarded-proto")?.split(",")[0].trim()
+  const origin = host
+    ? `${protocol === "http" ? "http" : "https"}://${host}`
+    : await getSiteOrigin()
+  const regions = await listRegions()
+  const countryCodes = listCountryCodes(regions)
+  const countryCode = countryCodes[0]
+  const products = countryCode
+    ? await listAll<Entry>(async (offset) => {
+        const { response } = await listProducts({
+          countryCode,
+          queryParams: { limit: PAGE_SIZE, offset },
+        })
+        return { items: response.products, count: response.count }
+      })
+    : []
 
   const toEntries = (base: string, prefix: string, items: Entry[]) =>
     items
@@ -65,8 +65,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     return [
       ...STATIC_PATHS.map((path) => ({ url: `${base}${path}` })),
       ...toEntries(base, "products", products),
-      ...toEntries(base, "categories", categories),
-      ...toEntries(base, "collections", collections),
     ]
   })
 }

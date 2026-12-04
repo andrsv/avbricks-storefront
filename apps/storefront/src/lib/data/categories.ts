@@ -1,8 +1,9 @@
 import { sdk } from "@lib/config"
 import { HttpTypes } from "@medusajs/types"
-import { getCacheOptions } from "./cookies"
+import { getAuthHeaders, getCacheOptions } from "./cookies"
 
 export const listCategories = async (query?: Record<string, unknown>) => {
+  const headers = await getAuthHeaders()
   const next = {
     ...(await getCacheOptions("categories")),
   }
@@ -19,6 +20,7 @@ export const listCategories = async (query?: Record<string, unknown>) => {
           limit,
           ...query,
         },
+        headers,
         next,
         cache: "force-cache",
       }
@@ -29,6 +31,7 @@ export const listCategories = async (query?: Record<string, unknown>) => {
 export const getCategoryByHandle = async (categoryHandle: string[]) => {
   const handle = `${categoryHandle.join("/")}`
 
+  const headers = await getAuthHeaders()
   const next = {
     ...(await getCacheOptions("categories")),
   }
@@ -41,6 +44,7 @@ export const getCategoryByHandle = async (categoryHandle: string[]) => {
           fields: "*category_children, *products",
           handle,
         },
+        headers,
         next,
         cache: "force-cache",
       }

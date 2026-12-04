@@ -6,18 +6,22 @@ import StoreTemplate from "@modules/store/templates"
 
 export const metadata: Metadata = {
   title: "Store",
-  description: "Explore all of our products.",
+  description: "Explore loose parts from this storefront.",
 }
 
 export default async function StorePage(props: {
   params: Promise<{ countryCode: string }>
+  searchParams: Promise<{ page?: string }>
 }) {
-  const { countryCode } = await props.params
+  const [{ countryCode }, searchParams] = await Promise.all([
+    props.params,
+    props.searchParams,
+  ])
   const region = await getRegion(countryCode)
+  if (!region) notFound()
 
-  if (!region) {
-    notFound()
-  }
+  const parsedPage = Number(searchParams.page)
+  const page = Number.isSafeInteger(parsedPage) && parsedPage > 0 ? parsedPage : 1
 
-  return <StoreTemplate currencyCode={region.currency_code} />
+  return <StoreTemplate countryCode={countryCode} page={page} />
 }

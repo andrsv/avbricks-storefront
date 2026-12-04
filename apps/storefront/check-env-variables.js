@@ -7,6 +7,11 @@ const requiredEnvs = [
     description:
       "Learn how to create a publishable key: https://docs.medusajs.com/v2/resources/storefront-development/publishable-api-keys",
   },
+  {
+    key: "TENANT_CONTEXT_SIGNING_SECRET",
+    description:
+      "Use the same random secret as the backend TENANT_CONTEXT_SIGNING_SECRET (at least 32 characters).",
+  },
 ];
 
 function checkEnvVariables() {

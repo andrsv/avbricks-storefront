@@ -1,6 +1,6 @@
 import "server-only"
 import { sdk } from "@lib/config"
-import { getCacheTag, setCartId } from "@lib/data/cookies"
+import { getAuthHeaders, getCacheTag, setCartId } from "@lib/data/cookies"
 import { listRegions } from "@lib/data/regions"
 import { HttpTypes } from "@medusajs/types"
 import { revalidateTag } from "next/cache"
@@ -34,20 +34,23 @@ export const createCartWithItems = async (
   regionId: string,
   items: { variant_id: string; quantity: number }[]
 ) => {
-  const { cart } = await sdk.store.cart.create({ region_id: regionId })
+  const headers = await getAuthHeaders()
+  const { cart } = await sdk.store.cart.create({ region_id: regionId }, {}, headers)
   for (const item of items) {
-    await sdk.store.cart.createLineItem(cart.id, item)
+    await sdk.store.cart.createLineItem(cart.id, item, {}, headers)
   }
   return cart.id
 }
 
 /** Returns the requested variant IDs that don't exist in the store's sales channel. */
 export const findMissingVariantIds = async (variantIds: string[]) => {
-  const { variants } = await sdk.client.fetch<{
-    variants: { id: string }[]
-  }>("/store/product-variants", {
-    query: { id: variantIds, fields: "id", limit: variantIds.length },
+  const { products } = await sdk.client.fetch<{
+    products: { variants?: { id: string }[] }[]
+  }>("/storefront/products", {
+    query: { variant_id: variantIds, limit: 100 },
+    headers: await getAuthHeaders(),
+    cache: "no-store",
   })
-  const found = new Set(variants.map((variant) => variant.id))
+  const found = new Set(products.flatMap((product) => product.variants?.map((variant) => variant.id) ?? []))
   return variantIds.filter((id) => !found.has(id))
 }

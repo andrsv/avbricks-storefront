@@ -1,6 +1,8 @@
 import "server-only"
 import { sdk } from "@lib/config"
 import { listRegions } from "@lib/data/regions"
+import { listProducts } from "@lib/data/products"
+import { getAuthHeaders } from "@lib/data/cookies"
 import { createCartWithItems, resolveRegion } from "@lib/util/server-cart"
 import { getRequestOrigin } from "@lib/util/site"
 import {
@@ -9,9 +11,7 @@ import {
   parseLineItems,
   toUcpLineItems,
   toUcpProduct,
-  toUcpTotals,
   UCP_CART_FIELDS,
-  UCP_PRODUCT_FIELDS,
   ucpError,
   ucpResult,
   UcpResult,
@@ -101,12 +101,9 @@ export const searchCatalog = async (request: Request, input: Input): Promise<Ucp
   const resolved = await resolveRegion(contextCountry(input))
   if (!resolved) return unsupportedCountry(CATALOG_SEARCH)
 
-  const { products, count } = await sdk.store.product.list({
-    ...(query ? { q: query } : {}),
-    limit,
-    offset,
-    region_id: resolved.region.id,
-    fields: UCP_PRODUCT_FIELDS,
+  const { response: { products, count } } = await listProducts({
+    regionId: resolved.region.id,
+    queryParams: { ...(query ? { q: query } : {}), limit, offset },
   })
 
   const base = `${getRequestOrigin(request)}/${resolved.countryCode}/products`
@@ -114,7 +111,7 @@ export const searchCatalog = async (request: Request, input: Input): Promise<Ucp
 
   return ucpResult(CATALOG_SEARCH, {
     products: products.map((product) =>
-      toUcpProduct(product, resolved.region.currency_code, `${base}/${product.handle}`)
+      toUcpProduct(product, `${base}/${product.handle}`)
     ),
     pagination: {
       has_next_page: nextOffset < count,
@@ -143,26 +140,22 @@ export const lookupCatalog = async (request: Request, input: Input): Promise<Ucp
 
   const variantIds = ids.filter((id) => id.startsWith("variant_"))
   const handles = ids.filter((id) => !id.startsWith("prod_") && !id.startsWith("variant_"))
-  const variantProductIds = variantIds.length
-    ? await sdk.client
-        .fetch<{ variants: { product_id?: string | null }[] }>("/store/product-variants", {
-          query: { id: variantIds, fields: "id,product_id", limit: MAX_LOOKUP_IDS },
-        })
-        .then(({ variants }) => variants.map((v) => v.product_id).filter((id): id is string => !!id))
-    : []
-  const productIds = Array.from(
-    new Set([...ids.filter((id) => id.startsWith("prod_")), ...variantProductIds])
-  )
-  const common = { region_id: resolved.region.id, fields: UCP_PRODUCT_FIELDS, limit: MAX_LOOKUP_IDS }
-
-  const results = await Promise.all([
-    productIds.length ? sdk.store.product.list({ ...common, id: productIds }) : null,
-    handles.length ? sdk.store.product.list({ ...common, handle: handles }) : null,
+  const productIds = ids.filter((id) => id.startsWith("prod_"))
+  const queries = await Promise.all([
+    productIds.length
+      ? listProducts({ regionId: resolved.region.id, queryParams: { id: productIds, limit: MAX_LOOKUP_IDS } })
+      : null,
+    variantIds.length
+      ? listProducts({ regionId: resolved.region.id, queryParams: { variant_id: variantIds, limit: MAX_LOOKUP_IDS } })
+      : null,
+    handles.length
+      ? listProducts({ regionId: resolved.region.id, queryParams: { handle: handles, limit: MAX_LOOKUP_IDS } })
+      : null,
   ])
 
   const products = new Map<string, HttpTypes.StoreProduct>()
-  for (const result of results) {
-    result?.products.forEach((product) => products.set(product.id, product))
+  for (const result of queries) {
+    result?.response.products.forEach((product) => products.set(product.id, product))
   }
 
   const found = new Set<string>()
@@ -176,7 +169,7 @@ export const lookupCatalog = async (request: Request, input: Input): Promise<Ucp
 
   return ucpResult(CATALOG_LOOKUP, {
     products: Array.from(products.values()).map((product) =>
-      toUcpProduct(product, resolved.region.currency_code, `${base}/${product.handle}`)
+      toUcpProduct(product, `${base}/${product.handle}`)
     ),
     messages: ids
       .filter((id) => !found.has(id))
@@ -192,7 +185,11 @@ export const lookupCatalog = async (request: Request, input: Input): Promise<Ucp
 
 const retrieveCart = async (cartId: string) => {
   try {
-    const { cart } = await sdk.store.cart.retrieve(cartId, { fields: UCP_CART_FIELDS })
+    const { cart } = await sdk.store.cart.retrieve(
+      cartId,
+      { fields: UCP_CART_FIELDS },
+      await getAuthHeaders(),
+    )
     return cart
   } catch {
     return null
@@ -208,7 +205,8 @@ const retrieveOpenCart = async (cartId: string) => {
 
 const syncLineItems = async (
   cart: HttpTypes.StoreCart,
-  items: { variant_id: string; quantity: number }[]
+  items: { variant_id: string; quantity: number }[],
+  headers: Record<string, string>,
 ) => {
   const desired = new Map(items.map((item) => [item.variant_id, item.quantity]))
   const existing = new Map((cart.items ?? []).map((line) => [line.variant_id, line]))
@@ -216,23 +214,21 @@ const syncLineItems = async (
   for (const [variantId, line] of Array.from(existing)) {
     const quantity = variantId ? desired.get(variantId) : undefined
     if (quantity === undefined) {
-      await sdk.store.cart.deleteLineItem(cart.id, line.id)
+      await sdk.store.cart.deleteLineItem(cart.id, line.id, {}, headers)
     } else if (quantity !== line.quantity) {
-      await sdk.store.cart.updateLineItem(cart.id, line.id, { quantity })
+      await sdk.store.cart.updateLineItem(cart.id, line.id, { quantity }, {}, headers)
     }
   }
   for (const [variantId, quantity] of Array.from(desired)) {
     if (!existing.has(variantId)) {
-      await sdk.store.cart.createLineItem(cart.id, { variant_id: variantId, quantity })
+      await sdk.store.cart.createLineItem(cart.id, { variant_id: variantId, quantity }, {}, headers)
     }
   }
 }
 
 const toUcpCartBody = (request: Request, cart: HttpTypes.StoreCart) => ({
   id: cart.id,
-  currency: cart.currency_code.toUpperCase(),
   line_items: toUcpLineItems(cart),
-  totals: toUcpTotals(cart),
   continue_url: cartContinueUrl(getRequestOrigin(request), cart),
   messages: [],
 })
@@ -280,7 +276,7 @@ export const updateCart = async (
   if (!cart) return cartNotFound()
 
   try {
-    await syncLineItems(cart, items)
+    await syncLineItems(cart, items, await getAuthHeaders())
   } catch {
     return itemUnavailable(CART)
   }
@@ -293,7 +289,12 @@ export const cancelCart = async (request: Request, cartId: string): Promise<UcpR
   const cart = await retrieveOpenCart(cartId)
   if (!cart) return cartNotFound()
 
-  await sdk.store.cart.update(cart.id, { metadata: { ...cart.metadata, [CANCELED_KEY]: true } })
+  await sdk.store.cart.update(
+    cart.id,
+    { metadata: { ...cart.metadata, [CANCELED_KEY]: true } },
+    {},
+    await getAuthHeaders(),
+  )
   return ucpResult(CART, {
     ...toUcpCartBody(request, cart),
     continue_url: undefined,
@@ -351,7 +352,7 @@ const applyCheckoutDetails = async (
   }
 
   if (Object.keys(update).length) {
-    await sdk.store.cart.update(cart.id, update)
+    await sdk.store.cart.update(cart.id, update, {}, await getAuthHeaders())
   }
   return null
 }
@@ -360,7 +361,11 @@ const applyCheckoutDetails = async (
 // cart returns its existing order (the Store API cart route doesn't expose it).
 const findOrder = async (cartId: string) => {
   try {
-    const result = await sdk.store.cart.complete(cartId, { fields: "id,display_id" })
+    const result = await sdk.store.cart.complete(
+      cartId,
+      { fields: "id,display_id" },
+      await getAuthHeaders(),
+    )
     return result.type === "order" ? result.order : null
   } catch {
     return null
@@ -394,9 +399,7 @@ const toUcpCheckoutBody = async (request: Request, cart: HttpTypes.StoreCart) =>
   return {
     id: cart.id,
     status,
-    currency: cart.currency_code.toUpperCase(),
     line_items: toUcpLineItems(cart),
-    totals: toUcpTotals(cart),
     buyer: cart.email ? { email: cart.email } : undefined,
     fulfillment: address?.address_1
       ? {
@@ -440,9 +443,9 @@ const toUcpCheckoutBody = async (request: Request, cart: HttpTypes.StoreCart) =>
           })),
           {
             type: "error",
-            code: "payment_required",
+            code: "payment_unavailable",
             content:
-              "This store doesn't accept payment through the API. The buyer selects delivery and pays at continue_url.",
+              "This store only prepares checkout. No payment authorization or order placement is available.",
             severity: "requires_buyer_input",
           },
         ]
@@ -509,7 +512,7 @@ export const updateCheckout = async (
     const items = parseLineItems(input.line_items)
     if (!items?.length) return invalidLineItems(CHECKOUT)
     try {
-      await syncLineItems(cart, items)
+      await syncLineItems(cart, items, await getAuthHeaders())
     } catch {
       return itemUnavailable(CHECKOUT)
     }
@@ -538,7 +541,12 @@ export const cancelCheckout = async (request: Request, id: string): Promise<UcpR
   }
 
   if (!isCanceled(cart)) {
-    await sdk.store.cart.update(cart.id, { metadata: { ...cart.metadata, [CANCELED_KEY]: true } })
+    await sdk.store.cart.update(
+    cart.id,
+    { metadata: { ...cart.metadata, [CANCELED_KEY]: true } },
+    {},
+    await getAuthHeaders(),
+  )
   }
   const updated = await retrieveCart(cart.id)
   return updated

@@ -1,4 +1,3 @@
-import { isVariantInStock } from "@lib/util/inventory"
 import { HttpTypes } from "@medusajs/types"
 
 export const UCP_VERSION = "2026-08-25"
@@ -21,24 +20,8 @@ export type CapabilityName = keyof typeof UCP_CAPABILITIES
 
 export type UcpResult = { status: number; body: Record<string, unknown> }
 
-export const UCP_PRODUCT_FIELDS =
-  "id,title,handle,description,thumbnail,*images,*options,*variants,+variants.inventory_quantity,+variants.manage_inventory,+variants.allow_backorder,*variants.calculated_price,*variants.options"
-
 export const UCP_CART_FIELDS =
   "id,email,currency_code,region_id,completed_at,metadata,*items,+items.subtotal,+items.total,item_subtotal,discount_total,shipping_total,tax_total,total,*region.countries,*shipping_address"
-
-const minorUnitDigits = (currency: string) =>
-  new Intl.NumberFormat("en", { style: "currency", currency }).resolvedOptions()
-    .maximumFractionDigits ?? 2
-
-/** Converts a Medusa amount (major units) to UCP minor units. */
-export const toMinorUnits = (amount: number | null | undefined, currencyCode: string) =>
-  Math.round((amount ?? 0) * 10 ** minorUnitDigits(currencyCode.toUpperCase()))
-
-const toMoney = (amount: number | null | undefined, currencyCode: string) => ({
-  amount: toMinorUnits(amount, currencyCode),
-  currency: currencyCode.toUpperCase(),
-})
 
 export const ucpResult = (
   name: CapabilityName,
@@ -94,16 +77,11 @@ export const readJsonBody = async (
 
 export const toUcpProduct = (
   product: HttpTypes.StoreProduct,
-  currencyCode: string,
   productUrl: string
 ) => {
   const optionTitles = new Map(
     (product.options ?? []).map((option) => [option.id, option.title])
   )
-  const variants = (product.variants ?? []).filter(
-    (variant) => variant.calculated_price?.calculated_amount != null
-  )
-  const amounts = variants.map((v) => v.calculated_price!.calculated_amount!)
 
   return {
     id: product.id,
@@ -116,27 +94,16 @@ export const toUcpProduct = (
       url: image.url,
       alt_text: product.title,
     })),
-    price_range: amounts.length
-      ? {
-          min: toMoney(Math.min(...amounts), currencyCode),
-          max: toMoney(Math.max(...amounts), currencyCode),
-        }
-      : undefined,
-    variants: variants.map((variant) => {
-      const available = isVariantInStock(variant)
-      return {
-        id: variant.id,
-        sku: variant.sku ?? undefined,
-        title: variant.title ?? product.title,
-        url: `${productUrl}?v_id=${variant.id}`,
-        price: toMoney(variant.calculated_price!.calculated_amount, currencyCode),
-        availability: { available, status: available ? "in_stock" : "out_of_stock" },
-        options: (variant.options ?? []).map((value) => ({
-          name: optionTitles.get(value.option_id ?? "") ?? "",
-          value: value.value,
-        })),
-      }
-    }),
+    variants: (product.variants ?? []).map((variant) => ({
+      id: variant.id,
+      sku: variant.sku ?? undefined,
+      title: variant.title ?? product.title,
+      url: `${productUrl}?v_id=${variant.id}`,
+      options: (variant.options ?? []).map((value) => ({
+        name: optionTitles.get(value.option_id ?? "") ?? "",
+        value: value.value,
+      })),
+    })),
   }
 }
 
@@ -146,22 +113,10 @@ export const toUcpLineItems = (cart: HttpTypes.StoreCart) =>
     item: {
       id: item.variant_id,
       title: [item.product_title, item.variant_title].filter(Boolean).join(" - "),
-      price: toMinorUnits(item.unit_price, cart.currency_code),
     },
     quantity: item.quantity,
-    totals: [
-      { type: "subtotal", amount: toMinorUnits(item.subtotal, cart.currency_code) },
-      { type: "total", amount: toMinorUnits(item.total, cart.currency_code) },
-    ],
   }))
 
-export const toUcpTotals = (cart: HttpTypes.StoreCart) => [
-  { type: "subtotal", amount: toMinorUnits(cart.item_subtotal, cart.currency_code) },
-  { type: "discount", amount: toMinorUnits(cart.discount_total, cart.currency_code) },
-  { type: "fulfillment", amount: toMinorUnits(cart.shipping_total, cart.currency_code) },
-  { type: "tax", amount: toMinorUnits(cart.tax_total, cart.currency_code) },
-  { type: "total", amount: toMinorUnits(cart.total, cart.currency_code) },
-]
 
 const MAX_LINE_ITEMS = 50
 const MAX_QUANTITY = 100

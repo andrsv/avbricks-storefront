@@ -3,7 +3,6 @@ import { Metadata } from "next"
 import { STORE_NAME } from "@lib/util/site"
 import { PlaceholderNotice, PolicyPage } from "@modules/policies/templates"
 
-export const dynamic = "force-static"
 export const revalidate = 60
 
 export const metadata: Metadata = {
@@ -16,13 +15,13 @@ export default function TermsPage() {
     <PolicyPage title="Terms of service">
       <PlaceholderNotice />
       <p>
-        By placing an order with {STORE_NAME} you agree to these terms. Prices,
-        product availability and shipping options are shown on the product
-        pages and at checkout, and may change without notice.
+        This storefront is preparing checkout only. Prices and availability will
+        be confirmed after inventory synchronization. Orders and payments are
+        not accepted yet.
       </p>
       <p>
-        Orders are confirmed by email once payment is received. Returns and
-        refunds are handled according to our return policy.
+        These placeholder terms must be reviewed before this storefront accepts
+        orders.
       </p>
     </PolicyPage>
   )

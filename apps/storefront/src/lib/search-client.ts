@@ -1,10 +1,3 @@
-import {
-  createInstantSearchAdapter,
-  type MedusaSdkLike,
-} from "@medusajs/instantsearch-adapter"
-
-import { sdk } from "@lib/config"
-
 export const PRODUCT_INDEX_NAME = "product"
 
 /**
@@ -35,23 +28,82 @@ export const priceAttribute = (field: PriceField, currencyCode: string) =>
   `${field}_${indexedCurrency(currencyCode)}`
 
 /**
- * Shared by the navbar search drawer and the store listing. An empty query
- * searches rather than short-circuiting, which is what the listing needs to
- * show every product before anything is refined.
+ * Tenant-scoped client for the navbar search drawer. Empty queries still
+ * request the first catalog page, matching InstantSearch initialization.
  */
-export const { searchClient } = createInstantSearchAdapter({
-  sdk: sdk as unknown as MedusaSdkLike,
-  path: "/store/search",
-  additionalSearchParameters: {
-    search_options: {
-      match_strategy: "last",
-    },
+type SearchRequest = {
+  indexName: string
+  params?: {
+    query?: string
+    hitsPerPage?: number
+    page?: number
+  }
+}
+
+type TenantSearchProduct = {
+  id: string
+  title: string | null
+  handle: string | null
+  thumbnail: string | null
+}
+
+const getCountryCode = () => {
+  const countryCode = window.location.pathname.split("/").filter(Boolean)[0]
+  if (!countryCode) {
+    throw new Error("A storefront country code is required for tenant search")
+  }
+
+  return countryCode
+}
+
+export const searchClient = {
+  async search(requests: SearchRequest[]) {
+    const results = await Promise.all(
+      requests.map(async ({ params = {} }) => {
+        const query = params.query ?? ""
+        const hitsPerPage = Math.min(Math.max(params.hitsPerPage ?? 12, 1), 100)
+        const page = Math.max(params.page ?? 0, 0)
+        const offset = page * hitsPerPage
+        const searchParams = new URLSearchParams({
+          countryCode: getCountryCode(),
+          q: query,
+          limit: String(hitsPerPage),
+          offset: String(offset),
+        })
+        const response = await fetch(`/api/storefront/search?${searchParams}`, {
+          cache: "no-store",
+        })
+
+        if (!response.ok) {
+          throw new Error(`Tenant search failed (${response.status})`)
+        }
+
+        const { products, count } = (await response.json()) as {
+          products: TenantSearchProduct[]
+          count: number
+        }
+        const hits = products.map(({ id, title, handle, thumbnail }, index) => ({
+          objectID: id,
+          __position: offset + index + 1,
+          title,
+          handle,
+          thumbnail,
+        }))
+
+        return {
+          hits,
+          nbHits: count,
+          page,
+          nbPages: Math.ceil(count / hitsPerPage),
+          hitsPerPage,
+          processingTimeMS: 0,
+          query,
+          params: searchParams.toString(),
+          exhaustiveNbHits: true,
+        }
+      }),
+    )
+
+    return { results }
   },
-  // Range widgets read `facets_stats`, which the adapter only produces for
-  // fields listed here. The price fields are declared with a `stats` facet on
-  // the index, which is what makes the stats available at all.
-  numericAttributes: SEARCH_PRICE_CURRENCIES.flatMap((currency) => [
-    `min_price_${currency}`,
-    `max_price_${currency}`,
-  ]),
-})
+}

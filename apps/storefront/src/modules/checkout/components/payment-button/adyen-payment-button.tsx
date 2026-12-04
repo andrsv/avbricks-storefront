@@ -4,9 +4,7 @@ import "@adyen/adyen-web/styles/adyen.css"
 
 import type {
   AdditionalDetailsActions,
-  PaymentAction,
   PaymentMethodsResponse,
-  ResultCode,
   SubmitActions,
 } from "@adyen/adyen-web"
 import { isAdyen } from "@lib/constants"
@@ -54,14 +52,6 @@ const AdyenPaymentButton = ({
       result: AdyenPaymentResult,
       actions: SubmitActions | AdditionalDetailsActions
     ) => {
-      if ("action" in result) {
-        actions.resolve({
-          resultCode: result.resultCode as ResultCode,
-          action: result.action as unknown as PaymentAction,
-        })
-        return
-      }
-
       setErrorMessage(result.error)
       actions.reject()
     }

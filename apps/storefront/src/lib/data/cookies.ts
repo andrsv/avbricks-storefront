@@ -1,21 +1,20 @@
 import "server-only"
-import { cookies as nextCookies } from "next/headers"
+import { cookies as nextCookies, headers as nextHeaders } from "next/headers"
+import {
+  createTenantForwardingHeaders,
+  getStorefrontRequestHost,
+} from "../tenant-context"
 
-export const getAuthHeaders = async (): Promise<
-  { authorization: string } | Record<string, never>
-> => {
-  try {
-    const cookies = await nextCookies()
-    const token = cookies.get("_medusa_jwt")?.value
+export const getAuthHeaders = async (): Promise<Record<string, string>> => {
+  const incomingHeaders = await nextHeaders()
+  const host = getStorefrontRequestHost(incomingHeaders)
+  const tenantHeaders = await createTenantForwardingHeaders(host)
+  const cookies = await nextCookies()
+  const token = cookies.get("_medusa_jwt")?.value
 
-    if (!token) {
-      return {}
-    }
-
-    return { authorization: `Bearer ${token}` }
-  } catch {
-    return {}
-  }
+  return token
+    ? { ...tenantHeaders, authorization: `Bearer ${token}` }
+    : tenantHeaders
 }
 
 export const getCacheTag = async (tag: string): Promise<string> => {
@@ -49,12 +48,6 @@ export const getCacheOptions = async (
   return { tags: [`${cacheTag}`] }
 }
 
-// `sameSite: "lax"` rather than `"strict"`: the customer returns from a
-// redirect-based payment method (iDEAL, Bancontact, ...) via a cross-site
-// top-level navigation. A "strict" cookie is withheld on that navigation, so
-// the storefront would see a logged-out, cartless visitor and render a 404 for
-// the checkout page instead of resuming the order. "lax" is sent on top-level
-// GET navigations while still blocking cross-site subrequests.
 export const setAuthToken = async (token: string) => {
   const cookies = await nextCookies()
   cookies.set("_medusa_jwt", token, {
@@ -79,10 +72,6 @@ export type PendingCustomer = {
   phone?: string
 }
 
-// During the email verification flow the customer record isn't created until
-// the customer verifies their email and logs in. We temporarily persist the
-// extra signup fields in a cookie so they survive the customer leaving to open
-// their inbox, and read them back when creating the customer at login.
 export const setPendingCustomer = async (customer: PendingCustomer) => {
   const cookies = await nextCookies()
   cookies.set("_medusa_pending_customer", JSON.stringify(customer), {
@@ -120,8 +109,6 @@ export const getCartId = async () => {
   return cookies.get("_medusa_cart_id")?.value
 }
 
-// See the note on `setAuthToken`: `sameSite: "lax"` so the cart cookie survives
-// the cross-site return navigation from a redirect-based payment method.
 export const setCartId = async (cartId: string) => {
   const cookies = await nextCookies()
   cookies.set("_medusa_cart_id", cartId, {

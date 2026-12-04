@@ -1,0 +1,15 @@
+{
+  "stage": "code-generation",
+  "ids": [
+    { "id": "FR1", "steps": ["Step 1", "Step 3"] },
+    { "id": "FR2", "steps": ["Step 1", "Step 4", "Step 6"] },
+    { "id": "FR3", "steps": ["Step 3"] },
+    { "id": "FR4", "steps": ["Step 5", "Step 6"] },
+    { "id": "FR5", "steps": ["Step 1", "Step 7"] },
+    { "id": "FR6", "steps": ["Step 1", "Step 7"] },
+    { "id": "NFR1", "steps": ["Step 4", "Step 8"] },
+    { "id": "NFR2", "steps": ["Step 4", "Step 8"] },
+    { "id": "NFR3", "steps": ["Step 8"] },
+    { "id": "NFR4", "steps": ["Step 1 to Step 7"] }
+  ]
+}

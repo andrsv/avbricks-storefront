@@ -2,9 +2,10 @@
 
 import { sdk } from "@lib/config"
 import { HttpTypes } from "@medusajs/types"
-import { getCacheOptions } from "./cookies"
+import { getAuthHeaders, getCacheOptions } from "./cookies"
 
 export const listRegions = async () => {
+  const headers = await getAuthHeaders()
   const next = {
     ...(await getCacheOptions("regions")),
   }
@@ -12,6 +13,7 @@ export const listRegions = async () => {
   return await sdk.client
     .fetch<{ regions: HttpTypes.StoreRegion[] }>(`/store/regions`, {
       method: "GET",
+      headers,
       next,
       cache: "force-cache",
     })
@@ -19,6 +21,7 @@ export const listRegions = async () => {
 }
 
 export const retrieveRegion = async (id: string) => {
+  const headers = await getAuthHeaders()
   const next = {
     ...(await getCacheOptions(["regions", id].join("-"))),
   }
@@ -26,6 +29,7 @@ export const retrieveRegion = async (id: string) => {
   return await sdk.client
     .fetch<{ region: HttpTypes.StoreRegion }>(`/store/regions/${id}`, {
       method: "GET",
+      headers,
       next,
       cache: "force-cache",
     })

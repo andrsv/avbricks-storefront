@@ -1,7 +1,7 @@
 import { sdk } from "@lib/config"
-import { getCartId } from "@lib/data/cookies"
+import { getAuthHeaders, getCartId } from "@lib/data/cookies"
 import { getRegion } from "@lib/data/regions"
-import { HttpTypes } from "@medusajs/types"
+import { listProducts } from "@lib/data/products"
 import { activateCart, MAX_LINE_ITEM_QUANTITY } from "@lib/util/server-cart"
 import { getRequestOrigin } from "@lib/util/site"
 import { isEqual } from "lodash"
@@ -21,12 +21,13 @@ const resolveVariantId = async (form: FormData, regionId: string) => {
     return form.get("variant_id")?.toString() || undefined
   }
 
-  const { product } = await sdk.store.product.retrieve(productId, {
-    region_id: regionId,
-    fields: "id,*variants,*variants.options",
+  const { response: { products } } = await listProducts({
+    regionId,
+    queryParams: { id: productId, limit: 1 },
   })
+  const product = products[0]
 
-  return product.variants?.find((variant: HttpTypes.StoreProductVariant) =>
+  return product?.variants?.find((variant) =>
     isEqual(
       Object.fromEntries(
         (variant.options ?? []).map((o) => [o.option_id, o.value])
@@ -42,9 +43,9 @@ const addLineItem = async (
   variantId: string,
   quantity: number
 ) => {
-  const id =
-    cartId ?? (await sdk.store.cart.create({ region_id: regionId })).cart.id
-  await sdk.store.cart.createLineItem(id, { variant_id: variantId, quantity })
+  const headers = await getAuthHeaders()
+  const id = cartId ?? (await sdk.store.cart.create({ region_id: regionId }, {}, headers)).cart.id
+  await sdk.store.cart.createLineItem(id, { variant_id: variantId, quantity }, {}, headers)
   return id
 }
 
