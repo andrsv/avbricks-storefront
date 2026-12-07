@@ -85,3 +85,6 @@ aidlc/diagnostics/
 .aidlc/worktree-meta.json
 .aidlc/base-source-listing.tsv
 # END AI-DLC:gitignore
+
+# IDE
+.idea/
