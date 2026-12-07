@@ -2,45 +2,57 @@
 
 ## Repository Layout
 
-- `apps/backend/` — Medusa application (`@dtc/backend`), runtime configuration, API routes, custom modules, workflows, search, scripts and migration scripts.
-- `apps/storefront/` — Next.js application (`@dtc/storefront`), App Router pages/routes, shared server-side data helpers and feature UI modules.
-- `docs/` — catalog data acquisition and rights-evidence guidance.
-- Root `package.json` and `turbo.json` — npm workspace and task orchestration.
+| Path | Role |
+|---|---|
+| `apps/backend/` | Medusa v2 application and custom domain logic |
+| `apps/storefront/` | Next.js App Router frontend and UCP interfaces |
+| `docs/` | Catalog source guidance and project plans |
+| `.superpowers/` | Design and implementation planning notes |
+| `package.json`, `turbo.json`, `eslint.config.ts` | Workspace, task graph and lint configuration |
 
-## Backend Organization
+## Backend Modules and Classification
 
-- `src/api/` — file-based Medusa endpoints, middleware and tenant/cart/product helpers.
-- `src/modules/tenant/` — tenant, seller membership and invitation models/services, plus the custom seller email/password provider.
-- `src/modules/catalog/` — catalog part/color/import/image models, importer and module service.
-- `src/workflows/` — create tenant, create invitation and accept invitation workflows.
-- `src/links/` — Medusa link between tenant and product.
-- `src/search/` plus `src/search/helpers/` — product search index and transformation/pricing helpers.
-- `src/migration-scripts/`, `src/scripts/`, `src/lib/` — seed/configuration tasks, catalog import entry point and region store-policy defaults.
-- `src/admin/`, `src/jobs/`, `src/subscribers/` — Medusa extension locations; current contents are principally starter documentation/configuration.
+- `apps/backend/src/modules/catalog/`
+  - Models: `catalog-part`, `catalog-color`, `catalog-import`, `catalog-image-asset`
+  - Service: `CatalogModuleService`, delegates import work to `importer.ts`
+  - Utility/business logic: CSV parser, manifest validator, image-path checks, row normalization and upsert orchestration
+  - Tests: `__tests__/import-catalog.unit.spec.ts`
+- `apps/backend/src/modules/tenant/`
+  - Models: tenant, invitation and membership
+  - Service: domain lookup, membership authorization, invitation creation/acceptance
+  - Auth provider: seller email/password identity
+  - Migration: tenant schema migration and snapshot
+  - Tests: tenant isolation unit suite
+- `apps/backend/src/api/`
+  - `middlewares.ts`: host resolution, seller membership, tenant cart/product checks, payment/global-catalog guards
+  - `admin/tenants`, `seller/invitations`: tenant lifecycle handlers
+  - `storefront/`: tenant context, tenant products and catalog image response
+  - `utils/`: host validation/signature, product filtering and security assertions with unit tests
+- `apps/backend/src/workflows/`: tenant and invitation workflow steps wrapping module service operations
+- `apps/backend/src/scripts/`: catalog import, tenant development setup and demo products
+- `apps/backend/src/search/`: product search index plus option, pricing and event-to-product helpers
+- `apps/backend/src/migration-scripts/`: initial store data and region-policy seed/migration logic
+- `apps/backend/src/links/`: tenant-to-product Medusa module link
 
-## Storefront Organization
+## Storefront Structure and Classification
 
-- `src/app/` — Next.js App Router routes. `[countryCode]` groups country-aware main and checkout pages; API subtrees expose search, images, Markdown and UCP handlers.
-- `src/lib/data/` — server-side Medusa SDK access for products, carts, customers, orders, regions, payment and fulfillment.
-- `src/lib/` — tenant HMAC forwarding, SDK configuration, catalog image proxy, UCP operations/MCP transport and utility helpers.
-- `src/modules/` — feature UI grouped around account, cart, checkout, product, catalog/store, order, layout, policies and skeleton/loading states.
-- `src/styles/`, `src/types/` — global styles and shared types.
+- `src/middleware.ts`: request boundary; signed tenant host validation and country/region routing.
+- `src/app/`: App Router pages, product markdown endpoint, internal search/image proxy APIs, UCP REST/MCP routes, metadata and policy pages.
+- `src/lib/data/`: server-side Medusa SDK access for products, carts, customers, orders, regions, payment, policies and fulfillment.
+- `src/lib/ucp/`: protocol operations, tool registry and response/schema helpers.
+- `src/lib/util/`: product, price, inventory, policy, locale, address and cart utilities.
+- `src/modules/`: feature UI organized by account, cart, checkout, catalog products/search, layout, policies and common components.
+- `src/styles/`, `src/types/`: global Tailwind styles and shared frontend types.
+- Unit tests are present in `src/lib/__tests__/`; no storefront test command/config was found.
 
-## Code Patterns and Dependencies
+## Source Patterns
 
-- Medusa framework modules expose models through `MedusaService`, registered in `medusa-config.ts`.
-- Routes validate boundary input and delegate custom tenant operations to workflow steps/services.
-- Backend middleware attaches signed-host tenant context, checks seller membership, tenant-stamps carts, and blocks non-tenant product/payment paths.
-- Storefront data access is server-first via `@medusajs/js-sdk`; Next pages use reusable feature templates. Search uses a same-origin route backed by tenant-scoped catalog data.
-- Importer uses typed repository functions and explicit row validation/upsert; tests use an in-memory repository rather than a live database.
-- Code is primarily TypeScript/TSX; root style guidance uses kebab-case files, camelCase functions and no semicolons.
+- Medusa routes use file-based `route.ts` handlers and resolve services via request scope.
+- Stateful backend operations are organized as Medusa module services and workflows.
+- The catalog import is a local CLI path rather than an HTTP ingestion endpoint.
+- Storefront features use server actions and the Medusa JS SDK; UCP reuses storefront product/cart services.
+- Unit specs use Jest in the backend, while DB bootstrap uses Node's built-in test runner.
 
-## Package-Level Dependency Adjacency
+## Scope Note
 
-- Root workspace → `apps/backend`, `apps/storefront`.
-- Backend APIs/workflows → tenant and catalog modules → Medusa module services and PostgreSQL.
-- Backend tenant product API → Medusa query graph + tenant/product link + catalog metadata.
-- Storefront App Router/UI → `src/lib/data` and `src/lib/config` → Medusa JS SDK → backend API.
-- Storefront UCP routes → `src/lib/ucp/operations` and `src/lib/ucp/mcp` → storefront data helpers/cart SDK.
-- Catalog import CLI → catalog module service → importer → catalog repositories.
-- No custom circular dependency was identified in the analyzed feature paths.
+The full repository structure was inventoried, but the deep source review focused on tenant/catalog backend paths and catalog-serving/storefront integration. Feature UI and secondary route families are identified in the scan handoff as skimmed; scope tracking reflects only the paths deeply reviewed.

@@ -1,49 +1,53 @@
 # Component Inventory
 
-## Next.js Storefront
+### Catalog Metadata Import
 
-- **Responsibility**: customer-facing, country-aware storefront pages; product/catalog browsing, search, account/cart UI and checkout-preparation pages.
-- **Location**: `apps/storefront/src/app/`, `apps/storefront/src/modules/`.
-- **Dependencies**: `src/lib/data/`, Medusa JS SDK, backend tenant-scoped APIs.
+- **Location**: `apps/backend/src/modules/catalog/`, `apps/backend/src/scripts/import-catalog.ts`
+- **Responsibility**: Parse Rebrickable parts, colors and categories; validate manifest; optionally validate image evidence/files; persist import provenance and create/update reference records.
+- **Depends on**: Medusa module service, PostgreSQL, local CSV/JSON input, optional configured image directory.
+- **Intent relevance**: Existing local-first import foundation; no scheduled acquisition, clean-update publish gate or durable exception review state.
 
-## Medusa Backend
+### Tenant and Seller Identity
 
-- **Responsibility**: commerce host, file-based REST API, Medusa core modules and search index; startup configuration and runtime service wiring.
-- **Location**: `apps/backend/medusa-config.ts`, `apps/backend/src/api/`, `apps/backend/src/search/`.
-- **Dependencies**: Medusa framework/core modules, PostgreSQL, Redis for production workers.
+- **Location**: `apps/backend/src/modules/tenant/`, `apps/backend/src/api/utils/tenant-context.ts`, `apps/backend/src/modules/tenant/auth/`
+- **Responsibility**: Tenant/domain records, seller identity, memberships, invitations, signed host resolution and authorization.
+- **Depends on**: Medusa auth/module APIs, PostgreSQL and HMAC secret configuration.
+- **Intent relevance**: Defines isolation boundary that catalog refresh must not bypass.
 
-## Tenant Module and Seller Authentication
+### Backend Tenant Catalog API
 
-- **Responsibility**: tenant/domain/status records, seller membership and invitations, role validation, seller email/password authentication.
-- **Location**: `apps/backend/src/modules/tenant/`.
-- **Dependencies**: Medusa auth and module APIs, PostgreSQL; tenant workflow and request middleware.
+- **Location**: `apps/backend/src/api/middlewares.ts`, `apps/backend/src/api/storefront/`, `apps/backend/src/api/admin/`, `apps/backend/src/api/seller/`
+- **Responsibility**: Enforce tenant scope, serve tenant-linked published products, return catalog imagery, and administer tenant invitations.
+- **Depends on**: Tenant and catalog modules, Medusa product/query APIs, configured host-signing secret and image storage.
 
-## Catalog Module and Importer
+### Tenant Workflows and Module Link
 
-- **Responsibility**: Rebrickable part/color records, source-import audit metadata, optional licensed image asset records, CSV validation and idempotent upsert.
-- **Location**: `apps/backend/src/modules/catalog/`, `apps/backend/src/scripts/import-catalog.ts`.
-- **Dependencies**: tenant-product API decoration, PostgreSQL, operator-provided CSV/manifest and configured image storage.
+- **Location**: `apps/backend/src/workflows/`, `apps/backend/src/links/tenant-product.ts`
+- **Responsibility**: Wrap tenant creation/invitation/acceptance and associate products to tenants without altering Medusa core models.
+- **Depends on**: Tenant module, Medusa workflow SDK and product module.
 
-## Tenant-Scoped Storefront API
+### Storefront Catalog Experience
 
-- **Responsibility**: signed-host validation, active tenant resolution, seller membership/cart checks, tenant-scoped published product search and image serving.
-- **Location**: `apps/backend/src/api/middlewares.ts`, `apps/backend/src/api/utils/`, `apps/backend/src/api/storefront/`.
-- **Dependencies**: Tenant Module and Seller Authentication, Catalog Module and Importer, Medusa query graph, product/tenant link.
+- **Location**: `apps/storefront/src/middleware.ts`, `apps/storefront/src/lib/data/products.ts`, `apps/storefront/src/app/[countryCode]/(main)/products/`, `apps/storefront/src/app/[countryCode]/(main)/store/`
+- **Responsibility**: Validate tenant host through backend, list/search products, render product details and catalog attribution.
+- **Depends on**: Next.js, Medusa SDK, tenant-aware backend catalog endpoint and region data.
 
-## UCP REST/MCP Adapter
+### UCP Adapter
 
-- **Responsibility**: translate UCP catalog, cart, checkout-preparation and permalink operations to storefront/Medusa operations; expose JSON-RPC MCP tools and protocol discovery.
-- **Location**: `apps/storefront/src/lib/ucp/`, `apps/storefront/src/app/ucp/`, `apps/storefront/src/app/buy/`.
-- **Dependencies**: Next.js Storefront server data helpers, Medusa JS SDK and tenant context.
+- **Location**: `apps/storefront/src/lib/ucp/`, `apps/storefront/src/app/ucp/`
+- **Responsibility**: Publish UCP discovery, REST and JSON-RPC/MCP catalog/cart/checkout tools.
+- **Depends on**: Storefront product/cart data helpers, Medusa SDK, host context and in-memory idempotency map.
+- **Limitations**: Payment/order completion is deliberately unavailable; idempotency does not survive process restart.
 
-## PostgreSQL
+### Commerce Search Index
 
-- **Responsibility**: durable application-owned tenant, seller, catalog provenance and Medusa commerce state.
-- **Location**: configured by backend `DATABASE_URL`; schema managed through Medusa module migrations.
-- **Dependencies**: Medusa backend runtime.
+- **Location**: `apps/backend/src/search/`
+- **Responsibility**: Define product search fields for title, description, categories, tags, options and EUR/USD price facets; map product-related events to reindex targets.
+- **Depends on**: Medusa search/query APIs, pricing and product modules.
+- **Known gap**: Source comments document event gaps for price lists, date-based pricing, sales-channel links, category batch links and direct variant-price upserts.
 
-## Redis Background Workers
+### Workspace and Runtime Configuration
 
-- **Responsibility**: production background-worker support as required by project setup documentation.
-- **Location**: configured through backend `REDIS_URL`.
-- **Dependencies**: Redis service and Medusa backend; no custom job implementation was found.
+- **Location**: root package/Turbo/ESLint configuration, `apps/backend/medusa-config.ts`, app package manifests, Next.js and TypeScript configs
+- **Responsibility**: Workspace dependency/task setup, Medusa module/auth configuration, application runtime and lint/build behavior.
+- **Depends on**: npm, Node.js, Medusa CLI, Next.js, PostgreSQL and environment settings.

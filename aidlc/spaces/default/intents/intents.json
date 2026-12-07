@@ -14,5 +14,13 @@
     "scope": "express",
     "status": "in-flight",
     "request": "41322bbc"
+  },
+  {
+    "uuid": "01a24f38-8513-7733-ac93-22eeabced85f",
+    "slug": "catalog-refresh",
+    "dirName": "261207-catalog-refresh",
+    "scope": "express",
+    "status": "in-flight",
+    "request": "60111d35"
   }
 ]

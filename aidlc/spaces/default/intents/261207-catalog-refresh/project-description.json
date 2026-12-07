@@ -1,0 +1,1 @@
+"Implement a weekly catalog refresh: automatically acquire and import clean metadata only from official sources whose terms permit it; hold exceptions for review; keep image acquisition separate until commercial rights and attribution are verified. Preserve provenance, tenant inventory/prices, idempotency, and rollback; test failure and repeat-run cases. Keep this local-first."

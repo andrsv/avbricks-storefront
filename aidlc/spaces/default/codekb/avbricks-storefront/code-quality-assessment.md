@@ -1,39 +1,41 @@
 # Code Quality Assessment
 
-## Summary
+## Test Coverage
 
-The repository is a purposeful starter foundation with clear backend/frontend separation and notable custom security/data-validation work around tenant isolation and catalog provenance. It is not production-complete for live commerce: inventory synchronization, external marketplace integration and payment are explicitly gated. This scan did not run tests, builds or programs.
+- Backend unit tests cover catalog parsing/import behavior, repeat import keys, rejected/unmatched rows, image rights/path cases, tenant resolution/membership and storefront security helpers.
+- Database bootstrap uses Node `node:test` and covers URL/name validation, existing database behavior, creation failure and migration failure.
+- Backend Jest config defines unit and integration test patterns, but only integration setup was found; no HTTP integration specification files were present.
+- Storefront unit-spec files cover host forwarding, image proxy and search client behavior. No storefront test command/runner is declared in its package manifest.
+- No coverage config or coverage threshold was found.
+- No tests, builds, application programs or migrations were run during this scan.
 
-## Quality Indicators
+## Static Quality and Configuration
 
-| Area | Assessment | Evidence |
-|---|---|---|
-| Structure and naming | Good / fair | Workspace apps, Medusa modules, workflows, API and feature-based UI are readily located. Some standard starter/template structure remains. |
-| Error handling and validation | Good / fair | Tenant and invitation boundaries validate input; importer validates CSVs and records rejected/unmatched rows. Some storefront helper boundaries catch errors and return generic responses. |
-| Tenant/security controls | Good | HMAC-signed host context, normalized tenant domains, tenant membership checks, cart/product scoping, constant-time token comparison, transactional invitation acceptance and constrained image paths are implemented. |
-| Tests | Fair | Backend tenant/catalog/API utility tests and setup script test exist; storefront has focused unit-test files but no declared test script/runner. No HTTP integration specs were found. No tests were run for this scan. |
-| Documentation | Fair | Root setup and catalog-rights instructions are useful; README status text is stale relative to current host routing and checkout preparation. |
-| Build/type confidence | Concern | `apps/storefront/next.config.js` sets `typescript.ignoreBuildErrors: true`; no CI workflow was found to provide a separate gate. |
-| Dependency/version consistency | Fair | Root and storefront React versions differ; root README calls for Node 24 while package engine permits `>=22.23.4`. Exact package-lock graph was not examined. |
+- Root backend lint is based on `@medusajs/eslint-plugin` recommended configuration; storefront uses Next's Core Web Vitals and TypeScript rules.
+- TypeScript is used across backend and storefront. Storefront `next.config.js` enables `typescript.ignoreBuildErrors`, weakening build-time type validation.
+- `turbo.json` defines build/dev/start/lint/test/seed tasks; backend package scripts include explicit test variants, not a plain `test` script.
+- Root documentation and source configuration disagree on Node requirement (README requires 24; package engine is `>=22.23.4`).
 
-## Test and Automation
+## Error Handling and Resilience
 
-- Backend Jest config supports unit, module-integration and HTTP-integration modes. Unit tests cover tenant membership/invitation handling, tenant filtering, storefront boundaries and catalog import validation/upsert.
-- Backend includes `scripts/setup-database.test.mjs`, intended to test database bootstrap behavior without a live database.
-- Storefront has tests for tenant context, catalog image proxy and tenant search client, but its package manifest declares no test command or test framework.
-- No coverage threshold/configuration or human-authored CI workflow was found.
-- No tests, builds, lint commands or project programs were executed.
+- Importer performs row-level validation and returns rejected/unmatched details rather than silently mapping bad references.
+- Database bootstrap validates target URL/name before connecting, closes the client in `finally`, and propagates database/migration failures.
+- Catalog service uses Medusa transaction-manager injection; no dedicated failure-in-the-middle rollback test or operator rollback command was identified.
+- Re-import uses natural keys to update parts/colors rather than duplicate those rows, but each execution creates a new import provenance record.
+- UCP idempotency is an in-memory cache, is limited to ten minutes and will not deduplicate across process restarts/instances.
 
 ## Technical Debt and Risks
 
-- Root README says host routing and checkout preparation are future tasks, although the implementation includes both.
-- `next.config.js` suppresses Next.js build-time TypeScript errors.
-- Product search index TODOs identify missing event coverage for price lists, scheduled price changes, sales-channel/category links and direct price upserts; stale index state may result when those mutations occur.
-- Storefront UI TODOs remain for inventory display, customer password/email updates and notification components.
-- A `@ts-ignore` is present in the seller auth provider; targeted suppressions also occur in storefront files.
-- The project documents live inventory, price, reservation and fulfillment as externally authoritative; no connector/synchronizer was found. Payment remains disabled and should not be inferred as available from included Adyen/Stripe frontend packages.
-- Root `test` is `turbo test`, while the backend exposes `test:unit` and the storefront declares no `test` script. Explicit test task wiring should be retained/clarified.
+- The catalog feature is manual import only; no weekly fetch, clean-row automatic publication, durable exception-review queue, or audit-friendly reviewer disposition exists.
+- Manifest rights and attribution are accepted as operator assertions; the docs state code cannot determine legal sufficiency, and the source terms returned HTTP 403 during a prior implementation check.
+- `source_hash` covers the input CSV strings, not the manifest/evidence JSON.
+- Image checks enforce affirmative commercial-use input, attribution, HTTPS license URL, configured storage and path containment, but cannot verify the legal grant.
+- No Bricqer connector, synchronization worker, catalog scheduled job or durable acquisition/retry state was found.
+- Five explicit search-index TODOs concern unobserved pricing and product-link updates; storefront cart/account UI also contains inventory and notification TODOs.
+- No CI workflow or deploy pipeline was present in the inspected repository structure.
 
-## Operational Readiness
+## Documentation Quality
 
-The code establishes tenant routing, seller invitations, catalog provenance import, a tenant-scoped storefront and a checkout-preparation handoff. Before live use, complete and verify tenant-scoped commerce lifecycle, marketplace contract/onboarding, inventory/pricing/fulfillment synchronization and a selected payment provider; add CI/type-check gates and storefront test execution.
+- Root README documents setup, catalog import inputs and safety boundaries.
+- `docs/catalog-data-acquisition.md` is explicit about official bulk downloads, operator verification, attribution, separate image rights and row review.
+- Root README's concluding status statement still describes host routing/checkout prep as future work, despite corresponding code and a newer remaining-work plan describing those as implemented.

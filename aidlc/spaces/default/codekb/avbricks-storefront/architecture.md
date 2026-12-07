@@ -2,101 +2,103 @@
 
 ## System Overview
 
-The project is a two-application TypeScript monorepo. The Medusa backend hosts core commerce modules plus custom tenant and catalog modules, file-based APIs, workflows, search indexing and operator scripts. The Next.js App Router frontend renders country-aware storefront pages, calls the backend through the Medusa JS SDK, and serves search, catalog-image and UCP endpoints. PostgreSQL holds tenant, seller membership, catalog-provenance and Medusa commerce state. Production background work is expected to use Redis.
-
-Tenant routing is anchored on the request host. The Next.js middleware signs that host with HMAC-SHA-256 and checks that the backend resolves it to an active tenant; server-side API calls generate the same signed context. Backend middleware uses the resolved tenant for seller membership and storefront cart/product isolation. A Medusa product-to-tenant link associates catalog products with tenants.
+The repository is an npm/Turborepo monorepo with a Medusa v2 backend and a Next.js storefront. Medusa config registers custom tenant and catalog modules; routes and middleware enforce host-derived tenant context. The catalog module parses operator-supplied CSV/manifest content and writes catalog records through Medusa services. The storefront signs the request host with HMAC and forwards it to tenant-aware backend endpoints.
 
 ## Architectural Style
 
-Modular monolith with a separate web frontend: one Medusa backend process and one Next.js storefront app within a Turborepo/npm workspace. No independently deployed service boundary, Bricqer connector, or payment service was found in the project code.
+Modular monolith with a separate web frontend. The backend is one Medusa application using custom modules, workflows, middleware and file-based REST routes. The storefront is a separate Next.js app. No Bricqer service, distributed job worker implementation, or catalog acquisition service was found.
 
 ## Component Relationships
 
 ```mermaid
 flowchart LR
-  Buyer[Customer or commerce agent] --> Web[Next.js App Router storefront]
-  Web --> TenantHost[Signed tenant host context]
-  TenantHost --> API[Medusa file APIs and middleware]
-  Web --> UCP[UCP REST and MCP adapters]
-  UCP --> API
-  API --> Tenant[Tenant module and seller auth]
-  API --> Catalog[Catalog module and importer]
-  API --> Commerce[Medusa commerce modules]
-  Tenant --> DB[(PostgreSQL)]
-  Catalog --> DB
-  Commerce --> DB
-  Operator[Catalog operator and source CSVs] --> Catalog
-  Catalog --> Images[Configured local image storage]
-  API -. payment actions blocked .-> Payment[Provider decision pending]
-  Commerce -. live inventory and fulfillment not synchronized .-> Bricqer[Bricqer contract and connector pending]
-  Commerce --> Redis[(Redis for production workers)]
+  Operator["Operator / local source files"] --> ImportCLI["Medusa catalog import CLI"]
+  ImportCLI --> Importer["Catalog CSV and manifest importer"]
+  Importer --> CatalogService["Catalog module service"]
+  CatalogService --> CatalogDB["PostgreSQL catalog models"]
+  Admin["Platform administrator"] --> TenantAPI["Tenant admin API and workflows"]
+  TenantAPI --> TenantService["Tenant module"]
+  TenantService --> TenantDB["PostgreSQL tenant, invitation and membership"]
+  Browser["Shopper browser"] --> Next["Next.js storefront"]
+  Next -->|HMAC-signed host| TenantMiddleware["Medusa tenant middleware"]
+  TenantMiddleware --> StoreAPI["Tenant catalog API"]
+  StoreAPI --> CatalogService
+  StoreAPI --> TenantDB
+  StoreAPI --> Commerce["Medusa product, cart and region modules"]
+  Next --> UCP["UCP REST / MCP routes"]
+  UCP --> StoreAPI
 ```
 
-Text fallback: customer and commerce-agent traffic enters the Next.js storefront; tenant identity is resolved from a signed host context at the Medusa API boundary. Tenant, catalog and commerce modules persist to PostgreSQL. Operators import verified catalog files and optionally approved images. Redis supports production workers. Payment and Bricqer integrations remain pending.
+Text fallback: local source files flow through the CLI/importer into catalog tables; tenant administration flows through Medusa workflows into tenant records; the Next storefront signs the host and calls tenant-aware Medusa routes for catalog data. UCP routes reuse the storefront catalog and cart operations.
 
 ## Data Flow
 
-1. A request arrives for a tenant host. Next middleware HMAC-signs the host and calls the backend tenant endpoint. The backend validates the signature, platform-domain suffix and active tenant record.
-2. The storefront loads tenant-scoped published products from `/storefront/products`; the backend filters by tenant link and decorates catalog metadata and approved image URLs.
-3. Cart operations use Medusa commerce APIs. Backend middleware stamps tenant metadata on cart creation/update and checks cart and line-item tenant ownership.
-4. UCP operations translate catalog, cart and checkout requests to storefront data helpers and Medusa cart APIs. Checkout preparation collects buyer/shipping details, but live payment/order placement is unavailable.
-5. Catalog operators supply Rebrickable CSVs and a provenance manifest. The importer validates rows, calculates source hashes, upserts catalog records and reports unmatched/rejected rows. Image metadata is stored only when commercial use, attribution, source and file-path checks pass.
+1. An operator downloads source files outside the application, verifies terms and supplies `catalog-manifest.json`.
+2. `catalog:import` reads parts, colors and category CSVs; it reads `images.csv` only when present and requires image storage configuration.
+3. The importer validates rows, calculates a source digest, creates an import provenance record, then creates/updates catalog parts, colors and optional image assets.
+4. The storefront middleware signs the inbound host. Backend middleware validates the signature and resolves the matching active tenant.
+5. The tenant catalog API loads products linked to the tenant, filters published records, decorates them with catalog metadata/approved image attribution, and returns a page.
+6. Storefront UCP routes use tenant-aware storefront data and Medusa cart APIs. Payment and order placement are gated off.
 
-## Key Design Choices Observed
+## Key Design Decisions
 
-- **Per-tenant host routing rather than client-selected tenant IDs**: the signed host binds a request to a server-resolved active tenant; this avoids trusting an arbitrary tenant header.
-- **Custom modules plus Medusa commerce primitives**: tenant, invitation and catalog records are app-owned; commerce entities and workflows remain in Medusa.
-- **Explicit operational gates**: payment and marketplace integration remain disabled until business/provider conditions are resolved.
-- **Local image storage with evidence metadata**: catalog image rights are recorded and validated, rather than treating an imported image as automatically licensed.
-- **Alternatives visible in the codebase**: a single global storefront/catalog would be simpler but would not model tenant isolation; live provider integration now would couple the foundation to terms and provider decisions that README says are unresolved. The current tenant-scoped, gated design defers those risks.
+- Tenant identity is resolved on the server from a signed host, not from caller-provided tenant IDs.
+- Catalog records are separate from tenant inventory and price; catalog import does not modify commerce stock or price.
+- Provenance is stored per import. Natural keys (`part_number`, Rebrickable color ID, image storage key) are used for repeat upserts.
+- Images are optional and separate, with explicit commercial-use, attribution, HTTPS license URL and storage-path checks.
+- Import source acquisition and current legal sufficiency remain operator responsibilities.
+- `CatalogModuleService.importCatalog` injects transaction context; importer write operations share that context. No explicit user-facing dry-run or rollback workflow was found.
 
 ## Improvement Opportunities
 
-- Reconcile the stale README statement about future host routing and checkout preparation with the implemented behavior.
-- Establish and document a verified tenant-scoped product, inventory, price and order lifecycle before enabling payment.
-- Select and integrate a payment provider only after the recorded business decision; maintain blocked behavior until then.
-- Add human-authored CI validation and a storefront test command; ensure type checking cannot be silently bypassed by production builds.
-- Evaluate search-index event coverage for price-list and relationship updates identified by TODOs.
+- Add the requested scheduled official-source acquisition only after source terms/permissions and source version behavior are verified.
+- Persist rejected/unmatched records with statuses and reviewer decisions; distinguish row validation from source-level failure and publish clean rows only after a deterministic gate.
+- Add repeat-run and injected mid-write failure tests that assert durable idempotency, transaction rollback and preservation of tenant stock/pricing.
+- Record a digest for the complete acquisition manifest/evidence bundle, not just data CSV content, and retain immutable source files according to policy.
+- Implement rollback/recovery controls for catalog publication and document their limits.
+- Add a real scheduler/worker with retries and observability only after a supported official acquisition mechanism exists.
+- Ensure price/search index changes are refreshed for all eventless pricing/link workflows noted in `src/search/product.ts`.
 
 ## Interaction Diagrams
 
-### Tenant catalog-to-cart checkout preparation
+### Metadata import transaction
 
 ```mermaid
 sequenceDiagram
-  participant Buyer as Storefront visitor
-  participant Next as Next.js storefront
-  participant Medusa as Medusa API and middleware
-  participant Tenant as Tenant module
-  participant Commerce as Medusa commerce modules
+  actor Operator
+  participant CLI as import-catalog script
+  participant Parser as catalog importer
+  participant Service as catalog module service
   participant DB as PostgreSQL
-  Buyer->>Next: Request tenant host and browse products
-  Next->>Next: HMAC-sign actual host
-  Next->>Medusa: GET /storefront/tenant with signed host
-  Medusa->>Tenant: Resolve active tenant by normalized domain
-  Tenant->>DB: Read tenant
-  DB-->>Tenant: Tenant record
-  Tenant-->>Medusa: Tenant identity
-  Medusa-->>Next: Tenant resolved
-  Next->>Medusa: GET /storefront/products with signed host
-  Medusa->>Tenant: Attach tenant context
-  Medusa->>Commerce: Query products and tenant links
-  Commerce->>DB: Read products and cart state
-  DB-->>Commerce: Tenant-linked product records
-  Medusa-->>Next: Filtered published catalog
-  Next-->>Buyer: Render products
-  Buyer->>Next: Add selected variant to cart
-  Next->>Medusa: Create/update cart and line item
-  Medusa->>Medusa: Stamp tenant ID and verify cart/product scope
-  Medusa->>Commerce: Persist cart changes
-  Commerce->>DB: Write cart
-  DB-->>Commerce: Cart state
-  Commerce-->>Next: Cart response
-  Next-->>Buyer: Show cart and checkout preparation
-  Buyer->>Next: Request payment or order completion
-  Next->>Medusa: Payment-session or cart-completion request
-  Medusa-->>Next: Denied; payment provider is not configured
-  Next-->>Buyer: Checkout remains preparation-only
+  Operator->>CLI: Run with source directory
+  CLI->>CLI: Read CSV files and manifest
+  CLI->>Service: importCatalog(source)
+  Service->>Parser: Validate and map rows
+  Parser->>Service: Counts, rejected and unmatched rows
+  Service->>DB: Create import provenance record
+  Service->>DB: Create/update parts, colors and permitted images
+  Service-->>CLI: Import report
+  CLI-->>Operator: Log report
 ```
 
-Text fallback: the actual host is signed, resolved to an active tenant and used to filter products. Cart metadata and line items are tenant-checked before persistence. A payment or completion attempt is denied while provider selection and live commerce integration remain unresolved.
+Text fallback: the operator explicitly starts the import; the script loads local files; the service delegates validation and persistence; the resulting report is logged. There is no automatic weekly trigger or built-in human exception workflow.
+
+### Tenant catalog request
+
+```mermaid
+sequenceDiagram
+  actor Shopper
+  participant Web as Next.js middleware
+  participant API as Medusa middleware and storefront route
+  participant Tenant as Tenant module
+  participant Catalog as Catalog module
+  Shopper->>Web: Request with storefront Host
+  Web->>Web: HMAC-sign host
+  Web->>API: Forward signed host
+  API->>Tenant: Resolve active tenant by domain
+  API->>Catalog: Query catalog metadata and images
+  API-->>Web: Tenant-filtered product response
+  Web-->>Shopper: Render storefront
+```
+
+Text fallback: host signature proves the forwarded hostname originated from the storefront server; Medusa resolves the active tenant, filters products by tenant link, and enriches catalog fields before response.
