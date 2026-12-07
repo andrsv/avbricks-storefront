@@ -1,15 +1,91 @@
 {
-  "stage": "code-generation",
-  "ids": [
-    { "id": "FR1", "steps": ["Step 1", "Step 3"] },
-    { "id": "FR2", "steps": ["Step 1", "Step 4", "Step 6"] },
-    { "id": "FR3", "steps": ["Step 3"] },
-    { "id": "FR4", "steps": ["Step 5", "Step 6"] },
-    { "id": "FR5", "steps": ["Step 1", "Step 7"] },
-    { "id": "FR6", "steps": ["Step 1", "Step 7"] },
-    { "id": "NFR1", "steps": ["Step 4", "Step 8"] },
-    { "id": "NFR2", "steps": ["Step 4", "Step 8"] },
-    { "id": "NFR3", "steps": ["Step 8"] },
-    { "id": "NFR4", "steps": ["Step 1 to Step 7"] }
-  ]
+    "stage":  "code-generation",
+    "upstream_ids":  [
+                         "FR1.1",
+                         "FR1.2",
+                         "FR2.1",
+                         "FR2.2",
+                         "FR3.1",
+                         "FR3.2",
+                         "FR4.1",
+                         "FR4.2",
+                         "FR5",
+                         "FR6",
+                         "NFR1",
+                         "NFR2",
+                         "NFR3",
+                         "NFR4"
+                     ],
+    "coverage":  [
+                     {
+                         "id":  "FR1.1",
+                         "status":  "OK",
+                         "target":  "docs/plans/2026-12-01-multi-tenant-bricqer-storefront.md"
+                     },
+                     {
+                         "id":  "FR1.2",
+                         "status":  "OK",
+                         "target":  "docs/plans/2026-12-01-multi-tenant-bricqer-storefront.md"
+                     },
+                     {
+                         "id":  "FR2.1",
+                         "status":  "OK",
+                         "target":  "docs/plans/2026-12-01-multi-tenant-bricqer-storefront.md"
+                     },
+                     {
+                         "id":  "FR2.2",
+                         "status":  "OK",
+                         "target":  "docs/plans/2026-12-01-multi-tenant-bricqer-storefront.md"
+                     },
+                     {
+                         "id":  "FR3.1",
+                         "status":  "OK",
+                         "target":  "docs/plans/2026-12-01-multi-tenant-bricqer-storefront.md"
+                     },
+                     {
+                         "id":  "FR3.2",
+                         "status":  "OK",
+                         "target":  "docs/plans/2026-12-01-multi-tenant-bricqer-storefront.md"
+                     },
+                     {
+                         "id":  "FR4.1",
+                         "status":  "OK",
+                         "target":  "docs/plans/2026-12-01-multi-tenant-bricqer-storefront.md"
+                     },
+                     {
+                         "id":  "FR4.2",
+                         "status":  "OK",
+                         "target":  "docs/plans/2026-12-01-multi-tenant-bricqer-storefront.md"
+                     },
+                     {
+                         "id":  "FR5",
+                         "status":  "OK",
+                         "target":  "docs/plans/2026-12-01-multi-tenant-bricqer-storefront.md"
+                     },
+                     {
+                         "id":  "FR6",
+                         "status":  "OK",
+                         "target":  "docs/plans/2026-12-01-multi-tenant-bricqer-storefront.md"
+                     },
+                     {
+                         "id":  "NFR1",
+                         "status":  "OK",
+                         "target":  "docs/plans/plan-structure.test.mjs"
+                     },
+                     {
+                         "id":  "NFR2",
+                         "status":  "OK",
+                         "target":  "docs/plans/plan-structure.test.mjs"
+                     },
+                     {
+                         "id":  "NFR3",
+                         "status":  "OK",
+                         "target":  "docs/plans/plan-structure.test.mjs"
+                     },
+                     {
+                         "id":  "NFR4",
+                         "status":  "OK",
+                         "target":  "docs/plans/2026-12-01-multi-tenant-bricqer-storefront.md"
+                     }
+                 ]
 }

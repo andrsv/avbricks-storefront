@@ -84,16 +84,16 @@ Source files: `.superpowers/2026-12-01-multi-tenant-bricqer-storefront.md` (plan
 
 ## Steps
 
-- [ ] Step 1: Create `docs/plans/` and the plan document `docs/plans/2026-12-01-multi-tenant-bricqer-storefront.md` skeleton: title, goal, architecture summary, global constraints and review focus carried over from the source, with the destination path corrected to this repository (FR1, FR1.1, FR5, FR6).
-- [ ] Step 2: Verify the existing test runner: `node --test` runs under Node 22 with no extra dependency; this is the unit-scoped command recorded in `unit-test-instructions.md`.
-- [ ] Step 3: Write the "Already implemented, not planned" section listing each omitted source task with a one-line reason and the evidence path (FR3, FR3.1, FR3.2).
-- [ ] Step 4: Write work item W1, "Storefront scope integration tests" (source Task 4 Step 1, Task 6 Step 1): tenant-host and cart-scope tests in `apps/backend/integration-tests/http/storefront-scope.spec.ts`, plus the cross-tenant API matrix in `tenant-boundaries.spec.ts`. Include goal, affected paths, prerequisites (isolated PostgreSQL test database) and verification (FR2.2, NFR1, NFR2).
-- [ ] Step 5: Write deferred work item W2, "Bricqer connector and order flow" (source Task 5): its files, interfaces and the six contract-backed tests. Put the prerequisites first: written Bricqer onboarding approval, the complete API contract, the production credential-encryption strategy. State that payment capture stays disabled (FR4, FR4.1, FR4.2).
-- [ ] Step 6: Write deferred work item W3, "Recovery verification and run documentation" (source Task 6 Steps 2 to 4): `bricqer-recovery.spec.ts`, `doesNotEnablePaymentWithoutProvider`, README run and test commands. Mark it as depending on W2 except for the payment-gating test (FR2.2, FR4).
-- [ ] Step 7: Add the "Open decisions" section: payment provider, hosting, production and custom domains, tax, shipping, tenant fees, left open exactly as in the spec; and the "Corrections to carry" note about the stale README status sentence (FR5, FR6).
-- [ ] Step 8: Write `docs/plans/plan-structure.test.mjs` with checks: every work item has Source, Prerequisites and Verification lines; the Bricqer item lists the contract, onboarding and encryption prerequisites; the document names no `avbricks-vue3\storefront` destination; no secret-looking values; the omitted-task table covers source Tasks 1 to 4 (NFR1, NFR2, NFR3).
-- [ ] Step 9: Run the structure test and confirm it passes; run the existing backend unit tests command to confirm the suite stays green.
-- [ ] Step 10: Documentation and traceability: write `code-summary.md` and `traceability.json` mapping FR1 to FR6 and NFR1 to NFR4 to the steps above.
+- [x] Step 1: Create `docs/plans/` and the plan document `docs/plans/2026-12-01-multi-tenant-bricqer-storefront.md` skeleton: title, goal, architecture summary, global constraints and review focus carried over from the source, with the destination path corrected to this repository (FR1, FR1.1, FR5, FR6).
+- [x] Step 2: Verify the existing test runner: `node --test` runs under Node 22 with no extra dependency; this is the unit-scoped command recorded in `unit-test-instructions.md`.
+- [x] Step 3: Write the "Already implemented, not planned" section listing each omitted source task with a one-line reason and the evidence path (FR3, FR3.1, FR3.2).
+- [x] Step 4: Write work item W1, "Storefront scope integration tests" (source Task 4 Step 1, Task 6 Step 1): tenant-host and cart-scope tests in `apps/backend/integration-tests/http/storefront-scope.spec.ts`, plus the cross-tenant API matrix in `tenant-boundaries.spec.ts`. Include goal, affected paths, prerequisites (isolated PostgreSQL test database) and verification (FR2.2, NFR1, NFR2).
+- [x] Step 5: Write deferred work item W2, "Bricqer connector and order flow" (source Task 5): its files, interfaces and the six contract-backed tests. Put the prerequisites first: written Bricqer onboarding approval, the complete API contract, the production credential-encryption strategy. State that payment capture stays disabled (FR4, FR4.1, FR4.2).
+- [x] Step 6: Write deferred work item W3, "Recovery verification and run documentation" (source Task 6 Steps 2 to 4): `bricqer-recovery.spec.ts`, `doesNotEnablePaymentWithoutProvider`, README run and test commands. Mark it as depending on W2 except for the payment-gating test (FR2.2, FR4).
+- [x] Step 7: Add the "Open decisions" section: payment provider, hosting, production and custom domains, tax, shipping, tenant fees, left open exactly as in the spec; and the "Corrections to carry" note about the stale README status sentence (FR5, FR6).
+- [x] Step 8: Write `docs/plans/plan-structure.test.mjs` with checks: every work item has Source, Prerequisites and Verification lines; the Bricqer item lists the contract, onboarding and encryption prerequisites; the document names no `avbricks-vue3\storefront` destination; no secret-looking values; the omitted-task table covers source Tasks 1 to 4 (NFR1, NFR2, NFR3).
+- [x] Step 9: Run the structure test and confirm it passes; run the existing backend unit tests command to confirm the suite stays green.
+- [x] Step 10: Documentation and traceability: write `code-summary.md` and `traceability.json` mapping FR1 to FR6 and NFR1 to NFR4 to the steps above.
 
 ## Requirement Traceability
 
