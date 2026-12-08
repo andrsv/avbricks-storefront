@@ -4,7 +4,6 @@ import {
   type MedusaRequestHandler,
 } from "@medusajs/framework/http"
 import { ContainerRegistrationKeys, MedusaError } from "@medusajs/framework/utils"
-import type { MedusaRequest } from "@medusajs/framework/http"
 import { TENANT_MODULE } from "../modules/tenant"
 import TenantModuleService from "../modules/tenant/service"
 import { assertPaymentsDisabled, assertTenantCart, assertTenantProduct, getTenantForwardedHost } from "./utils/storefront-security"
