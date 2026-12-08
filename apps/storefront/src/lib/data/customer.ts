@@ -187,8 +187,9 @@ async function completeLogin(
   // `/store/customers/me` rejects tokens without a registered actor, so a
   // failed retrieve means we still need to create the customer, then log in
   // again to obtain a customer-bound token.
+  const customerAuthHeaders = await getAuthHeaders(token)
   const customerExists = await sdk.store.customer
-    .retrieve({}, { authorization: `Bearer ${token}` })
+    .retrieve({}, customerAuthHeaders)
     .then(() => true)
     .catch(() => false)
 
@@ -204,7 +205,7 @@ async function completeLogin(
           phone: pending?.phone,
         },
         {},
-        { authorization: `Bearer ${token}` }
+        customerAuthHeaders
       )
 
       token = (await sdk.auth.login("customer", "emailpass", {

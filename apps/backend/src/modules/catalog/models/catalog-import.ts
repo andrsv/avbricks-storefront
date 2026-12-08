@@ -11,6 +11,7 @@ const CatalogImport = model.define("catalog_import", {
   attribution: model.text(),
   imported_count: model.number(),
   updated_count: model.number(),
+  held_count: model.number(),
   rejected_count: model.number(),
   unmatched_count: model.number(),
 })

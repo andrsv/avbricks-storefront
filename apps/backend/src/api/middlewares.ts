@@ -182,5 +182,15 @@ export default defineMiddlewares({
     { method: ["POST"], matcher: "/store/search", middlewares: [rejectGlobalProductAccess] },
     { matcher: "/admin/tenants", method: ["POST"], middlewares: [authenticate("user", ["session", "bearer"]) ] },
     { matcher: "/admin/tenants/:id/invitations", method: ["POST"], middlewares: [authenticate("user", ["session", "bearer"]) ] },
+    {
+      matcher: "/admin/catalog-exceptions",
+      method: ["GET"],
+      middlewares: [authenticate("user", ["session", "bearer"])],
+    },
+    {
+      matcher: "/admin/catalog-exceptions/:id",
+      method: ["PATCH"],
+      middlewares: [authenticate("user", ["session", "bearer"])],
+    },
   ],
 })

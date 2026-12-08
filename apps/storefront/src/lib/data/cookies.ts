@@ -5,10 +5,16 @@ import {
   getStorefrontRequestHost,
 } from "../tenant-context"
 
-export const getAuthHeaders = async (): Promise<Record<string, string>> => {
+export const getAuthHeaders = async (
+  authToken?: string
+): Promise<Record<string, string>> => {
   const incomingHeaders = await nextHeaders()
   const host = getStorefrontRequestHost(incomingHeaders)
   const tenantHeaders = await createTenantForwardingHeaders(host)
+  if (authToken) {
+    return { ...tenantHeaders, authorization: `Bearer ${authToken}` }
+  }
+
   const cookies = await nextCookies()
   const token = cookies.get("_medusa_jwt")?.value
 

@@ -1,7 +1,6 @@
 import { existsSync } from "node:fs"
 import { mkdtemp, mkdir, rm, writeFile } from "node:fs/promises"
 import { join, resolve } from "node:path"
-import { tmpdir } from "node:os"
 import { expect, test } from "@jest/globals"
 
 type CatalogPart = {
@@ -25,11 +24,27 @@ type CatalogColor = {
 type CatalogImport = {
   id: string
   source_url: string
-  retrieved_at: string
+  retrieved_at: Date
   source_version: string
   source_hash: string
   license: string
   attribution: string
+  imported_count: number
+  updated_count: number
+  held_count: number
+  rejected_count: number
+  unmatched_count: number
+}
+
+type CatalogImportException = {
+  id: string
+  catalog_import_id: string
+  source_file: string
+  source_row: number
+  source_key: string
+  source_version: string
+  validation_reason: string
+  status: "held"
 }
 
 type CatalogImageAsset = {
@@ -59,13 +74,11 @@ type CatalogRepository = {
     storage_keys: string[]
   }) => Promise<CatalogImageAsset[]>
   createCatalogImports: (
-    row: Omit<CatalogImport, "id"> & {
-      imported_count: number
-      updated_count: number
-      rejected_count: number
-      unmatched_count: number
-    },
+    row: Omit<CatalogImport, "id">,
   ) => Promise<CatalogImport>
+  createCatalogImportExceptions: (
+    rows: Omit<CatalogImportException, "id">[],
+  ) => Promise<void>
   createCatalogImageAssets: (
     rows: Omit<CatalogImageAsset, "id">[],
   ) => Promise<void>
@@ -82,11 +95,18 @@ type CatalogSource = {
 }
 
 type CatalogImportReport = {
+  accepted: number
   imported: number
   updated: number
+  held: number
   rejected: number
   unmatched: number
-  rejectedRows: Array<{ file: string; row: number; reason: string }>
+  heldRows: Array<{
+    file: string
+    row: number
+    sourceKey: string
+    reason: string
+  }>
   unmatchedRows: Array<{ file: string; row: number; reason: string }>
   sourceVersion: string
 }
@@ -106,13 +126,9 @@ function createRepository() {
   const parts: CatalogPart[] = []
   const colors: CatalogColor[] = []
   const imports: Array<
-    CatalogImport & {
-      imported_count: number
-      updated_count: number
-      rejected_count: number
-      unmatched_count: number
-    }
+    CatalogImport
   > = []
+  const exceptions: CatalogImportException[] = []
   const images: CatalogImageAsset[] = []
   let nextId = 0
 
@@ -150,6 +166,11 @@ function createRepository() {
       imports.push(record)
       return record
     },
+    createCatalogImportExceptions: async (rows) => {
+      exceptions.push(
+        ...rows.map((row) => ({ ...row, id: `exception_${++nextId}` })),
+      )
+    },
     createCatalogImageAssets: async (rows) => {
       images.push(
         ...rows.map((row) => ({ ...row, id: `image_${++nextId}` })),
@@ -163,7 +184,7 @@ function createRepository() {
     },
   }
 
-  return { repository, parts, colors, imports, images }
+  return { repository, parts, colors, imports, exceptions, images }
 }
 
 const source: CatalogSource = {
@@ -173,6 +194,7 @@ const source: CatalogSource = {
   manifestJson: JSON.stringify({
     retrievedAt: "2026-12-01T00:00:00.000Z",
     sourceVersion: "download-2026-12-01",
+    source: "Rebrickable",
     license: "Commercial use with Rebrickable attribution",
     attribution: "Part data provided by Rebrickable",
   }),
@@ -186,14 +208,18 @@ test("importsCatalogRowsIdempotently", async () => {
   const second = await importCatalogSource!(state.repository, source)
 
   expect(first).toMatchObject({
+    accepted: 2,
     imported: 2,
     updated: 0,
+    held: 0,
     rejected: 0,
     unmatched: 0,
   })
   expect(second).toMatchObject({
+    accepted: 0,
     imported: 0,
     updated: 2,
+    held: 0,
     rejected: 0,
     unmatched: 0,
   })
@@ -219,6 +245,9 @@ test("importsCatalogRowsIdempotently", async () => {
   })
 
   expect(state.imports[0].source_hash).toMatch(/^[a-f0-9]{64}$/)
+  expect(state.imports).toHaveLength(2)
+  expect(state.parts).toHaveLength(1)
+  expect(state.colors).toHaveLength(1)
 })
 
 test("rejectsImageStorageOutsideConfiguredDirectory", async () => {
@@ -232,21 +261,32 @@ test("rejectsImageStorageOutsideConfiguredDirectory", async () => {
       "part_num,storage_key,source_url,license,license_url,attribution,commercial_use\n3001,../outside.png,https://rebrickable.com/downloads/,Verified commercial permission,https://example.test/license,LDraw,true\n",
   })
 
-  expect(report.rejected).toBe(1)
-  expect(report.rejectedRows).toEqual([
+  expect(report.rejected).toBe(0)
+  expect(report.held).toBe(1)
+  expect(report.heldRows).toEqual([
     {
       file: "images.csv",
       row: 2,
+      sourceKey: "../outside.png",
       reason: "storage_key must be a normalized relative path",
     },
   ])
   expect(state.images).toHaveLength(0)
+  expect(state.exceptions).toMatchObject([
+    {
+      source_file: "images.csv",
+      source_row: 2,
+      source_key: "../outside.png",
+      source_version: "download-2026-12-01",
+      status: "held",
+    },
+  ])
 })
 
 test("importsOnlyImagesPresentInConfiguredStorage", async () => {
   expect(importCatalogSource).toBeDefined()
   const state = createRepository()
-  const storageDirectory = await mkdtemp(join(tmpdir(), "catalog-import-"))
+  const storageDirectory = await mkdtemp(join(__dirname, "catalog-import-"))
   await mkdir(join(storageDirectory, "catalog"))
   await writeFile(join(storageDirectory, "catalog", "3001.png"), "image")
 
@@ -260,10 +300,11 @@ test("importsOnlyImagesPresentInConfiguredStorage", async () => {
 
     expect(report).toMatchObject({
       imported: 3,
-      rejected: 1,
+      held: 1,
+      rejected: 0,
     })
-    expect(report.rejectedRows).toHaveLength(1)
-    expect(report.rejectedRows[0].file).toBe("images.csv")
+    expect(report.heldRows).toHaveLength(1)
+    expect(report.heldRows[0].file).toBe("images.csv")
     expect(state.images).toHaveLength(1)
     expect(state.images[0].storage_key).toBe("catalog/3001.png")
   } finally {
@@ -271,7 +312,7 @@ test("importsOnlyImagesPresentInConfiguredStorage", async () => {
   }
 })
 
-test("rejectsMalformedRows", async () => {
+test("holdsMalformedRows", async () => {
   expect(importCatalogSource).toBeDefined()
   const state = createRepository()
 
@@ -281,21 +322,24 @@ test("rejectsMalformedRows", async () => {
     colorsCsv: "id,name,rgb,is_trans\n5,Invalid RGB,not-a-color,0\n",
   })
 
-  expect(report.rejected).toBe(2)
-  expect(report.rejectedRows).toEqual([
+  expect(report).toMatchObject({ accepted: 0, held: 2, rejected: 0 })
+  expect(report.heldRows).toEqual([
     {
       file: "parts.csv",
       row: 2,
+      sourceKey: "row:2",
       reason: "part_num is required",
     },
     {
       file: "colors.csv",
       row: 2,
+      sourceKey: "5",
       reason: "rgb must be six hexadecimal characters",
     },
   ])
   expect(state.parts).toHaveLength(0)
   expect(state.colors).toHaveLength(0)
+  expect(state.exceptions).toHaveLength(2)
 })
 
 test("reportsUnmatchedRows", async () => {
@@ -315,10 +359,71 @@ test("reportsUnmatchedRows", async () => {
       reason: "part_cat_id 99 is not present in part_categories.csv",
     },
   ])
+  expect(report.held).toBe(1)
+  expect(state.exceptions).toMatchObject([
+    {
+      source_file: "parts.csv",
+      source_row: 2,
+      source_key: "3001",
+      validation_reason:
+        "part_cat_id 99 is not present in part_categories.csv",
+      status: "held",
+    },
+  ])
   expect(state.parts).toHaveLength(0)
 })
 
-test("rejectsImageWithoutCommercialRights", async () => {
+test("publishesCleanRowsAndHoldsInvalidAndAmbiguousRows", async () => {
+  expect(importCatalogSource).toBeDefined()
+  const state = createRepository()
+
+  const report = await importCatalogSource!(state.repository, {
+    ...source,
+    partsCsv:
+      "part_num,name,part_cat_id\n3001,Valid part,1\n,Missing key,1\n3002,Duplicate A,1\n3002,Duplicate B,1\n",
+  })
+
+  expect(report).toMatchObject({
+    accepted: 2,
+    imported: 2,
+    updated: 0,
+    held: 3,
+    rejected: 0,
+  })
+  expect(state.parts.map((part) => part.part_number)).toEqual(["3001"])
+  expect(state.exceptions.map((exception) => exception.source_row)).toEqual([
+    3, 4, 5,
+  ])
+  expect(state.exceptions.every((exception) => exception.status === "held")).toBe(
+    true,
+  )
+})
+
+test("blocksAllWritesWhenSourceLicenseEvidenceIsInvalid", async () => {
+  expect(importCatalogSource).toBeDefined()
+  const state = createRepository()
+
+  await expect(
+    importCatalogSource!(state.repository, {
+      ...source,
+      manifestJson: JSON.stringify({
+        retrievedAt: "2026-12-01T00:00:00.000Z",
+        sourceVersion: "invalid-evidence",
+        source: "Rebrickable",
+        license: "not verified",
+        attribution: "Required source attribution",
+      }),
+    }),
+  ).rejects.toThrow("non-placeholder license and attribution evidence")
+
+  expect(state.parts).toHaveLength(0)
+  expect(state.colors).toHaveLength(0)
+  expect(state.images).toHaveLength(0)
+  expect(state.imports).toHaveLength(0)
+  expect(state.exceptions).toHaveLength(0)
+})
+
+test("holdsImageDataWithoutVerifiedCommercialRights", async () => {
   expect(importCatalogSource).toBeDefined()
   const state = createRepository()
 
@@ -328,11 +433,13 @@ test("rejectsImageWithoutCommercialRights", async () => {
       "part_num,storage_key,source_url,license,license_url,attribution,commercial_use\n3001,catalog/3001.png,https://rebrickable.com/downloads/,unknown,,LDraw,false\n",
   })
 
-  expect(report.rejected).toBe(1)
-  expect(report.rejectedRows).toEqual([
+  expect(report.rejected).toBe(0)
+  expect(report.held).toBe(1)
+  expect(report.heldRows).toEqual([
     {
       file: "images.csv",
       row: 2,
+      sourceKey: "catalog/3001.png",
       reason: "commercial-use rights must be explicitly confirmed",
     },
   ])

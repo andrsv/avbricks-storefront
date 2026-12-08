@@ -42,13 +42,30 @@ type CatalogImportInput = {
 }
 
 type CatalogImportReport = {
+  accepted: number
   imported: number
   updated: number
+  held: number
   rejected: number
   unmatched: number
-  rejectedRows: Array<{ file: string; row: number; reason: string }>
+  heldRows: Array<{
+    file: string
+    row: number
+    sourceKey: string
+    reason: string
+  }>
   unmatchedRows: Array<{ file: string; row: number; reason: string }>
   sourceVersion: string
+}
+
+type CatalogImportExceptionInput = {
+  catalog_import_id: string
+  source_file: string
+  source_row: number
+  source_key: string
+  source_version: string
+  validation_reason: string
+  status: "held"
 }
 
 type CatalogRepository = {
@@ -82,15 +99,25 @@ type CatalogRepository = {
       attribution: string
       imported_count: number
       updated_count: number
+      held_count: number
       rejected_count: number
       unmatched_count: number
     },
   ): Promise<{ id: string }>
+  createCatalogImportExceptions(
+    rows: CatalogImportExceptionInput[],
+  ): Promise<unknown>
 }
 
 type CsvRecord = Record<string, string>
 type CsvRow = { file: string; row: number; values: CsvRecord }
 type ParsedCsv = { headers: string[]; rows: CsvRow[] }
+type HeldRow = {
+  file: string
+  row: number
+  sourceKey: string
+  reason: string
+}
 
 function parseCsv(csv: string, file: string): ParsedCsv {
   const content = csv.replace(/^\uFEFF/, "")
@@ -266,22 +293,40 @@ function parseBoolean(value: string) {
   return null
 }
 
-function parseManifest(manifestJson: string) {
-  let manifest: {
-    retrievedAt?: unknown
-    sourceVersion?: unknown
-    license?: unknown
-    attribution?: unknown
+function sourceKey(row: CsvRow, fields: string[]) {
+  return (
+    fields.map((field) => requiredValue(row, field)).find(Boolean) ??
+    `row:${row.row}`
+  )
+}
+
+function isEvidenceValue(value: unknown): value is string {
+  if (typeof value !== "string" || !value.trim()) {
+    return false
   }
 
+  return !/\b(?:unknown|unverified|not verified|pending|todo|placeholder|n\/a|none|exact applicable license|exact required attribution)\b/i.test(
+    value.trim(),
+  )
+}
+
+function parseManifest(manifestJson: string) {
+  let parsed: unknown
   try {
-    manifest = JSON.parse(manifestJson)
+    parsed = JSON.parse(manifestJson)
   } catch {
     throw new MedusaError(
       MedusaError.Types.INVALID_DATA,
       "catalog-manifest.json must contain valid JSON",
     )
   }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    throw new MedusaError(
+      MedusaError.Types.INVALID_DATA,
+      "catalog-manifest.json must contain a JSON object",
+    )
+  }
+  const manifest = parsed as Record<string, unknown>
 
   const retrievedAt =
     typeof manifest.retrievedAt === "string" ? new Date(manifest.retrievedAt) : null
@@ -292,13 +337,23 @@ function parseManifest(manifestJson: string) {
     )
   }
 
-  const license = typeof manifest.license === "string" ? manifest.license.trim() : ""
-  const attribution =
-    typeof manifest.attribution === "string" ? manifest.attribution.trim() : ""
+  if (manifest.source !== "Rebrickable") {
+    throw new MedusaError(
+      MedusaError.Types.INVALID_DATA,
+      'catalog-manifest.json must identify the official source as "Rebrickable"',
+    )
+  }
+
+  const license = isEvidenceValue(manifest.license)
+    ? manifest.license.trim()
+    : ""
+  const attribution = isEvidenceValue(manifest.attribution)
+    ? manifest.attribution.trim()
+    : ""
   if (!license || !attribution) {
     throw new MedusaError(
       MedusaError.Types.INVALID_DATA,
-      "catalog-manifest.json requires license and attribution",
+      "catalog-manifest.json requires non-placeholder license and attribution evidence",
     )
   }
 
@@ -312,10 +367,26 @@ export async function importCatalogSource(
   repository: CatalogRepository,
   source: CatalogImportInput,
 ): Promise<CatalogImportReport> {
-  const rejectedRows: CatalogImportReport["rejectedRows"] = []
+  const manifest = parseManifest(source.manifestJson)
+  const heldRows: HeldRow[] = []
   const unmatchedRows: CatalogImportReport["unmatchedRows"] = []
+  const heldRowIds = new Set<string>()
+  const hold = (row: CsvRow, reason: string, keyFields: string[]) => {
+    const id = `${row.file}:${row.row}`
+    if (!heldRowIds.has(id)) {
+      heldRowIds.add(id)
+      heldRows.push({
+        file: row.file,
+        row: row.row,
+        sourceKey: sourceKey(row, keyFields),
+        reason,
+      })
+    }
+  }
   const categories = new Map<string, string>()
   const seenCategories = new Set<string>()
+  const categoryRows = new Map<string, CsvRow>()
+  const ambiguousCategories = new Set<string>()
   const categoryCsv = parseCsv(source.categoriesCsv, "part_categories.csv")
   requireColumns(categoryCsv.headers, "part_categories.csv", ["id", "name"])
 
@@ -323,25 +394,22 @@ export async function importCatalogSource(
     const id = requiredValue(row, "id")
     const name = requiredValue(row, "name")
     if (!id || !name || !/^\d+$/.test(id)) {
-      rejectedRows.push({
-        file: row.file,
-        row: row.row,
-        reason: "category id and name are required",
-      })
+      hold(row, "category id and name are required", ["id"])
     } else if (seenCategories.has(id)) {
-      rejectedRows.push({
-        file: row.file,
-        row: row.row,
-        reason: `duplicate category id ${id}`,
-      })
+      const reason = `ambiguous duplicate category id ${id}`
+      categories.delete(id)
+      ambiguousCategories.add(id)
+      hold(categoryRows.get(id)!, reason, ["id"])
+      hold(row, reason, ["id"])
     } else {
       seenCategories.add(id)
+      categoryRows.set(id, row)
       categories.set(id, name)
     }
   }
 
   const parts: CatalogPartInput[] = []
-  const seenParts = new Set<string>()
+  const partRows = new Map<string, CsvRow>()
   const partsCsv = parseCsv(source.partsCsv, "parts.csv")
   requireColumns(partsCsv.headers, "parts.csv", [
     "part_num",
@@ -353,33 +421,40 @@ export async function importCatalogSource(
     const name = requiredValue(row, "name")
     const categoryId = requiredValue(row, "part_cat_id")
 
+    if (partNumber && partRows.has(partNumber)) {
+      const reason = `ambiguous duplicate part_num ${partNumber}`
+      const earlierRow = partRows.get(partNumber)!
+      const acceptedIndex = parts.findIndex(
+        (part) => part.part_number === partNumber,
+      )
+      if (acceptedIndex >= 0) {
+        parts.splice(acceptedIndex, 1)
+      }
+      hold(earlierRow, reason, ["part_num"])
+      hold(row, reason, ["part_num"])
+      continue
+    }
+    if (partNumber) {
+      partRows.set(partNumber, row)
+    }
+
     if (!partNumber) {
-      rejectedRows.push({
-        file: row.file,
-        row: row.row,
-        reason: "part_num is required",
-      })
+      hold(row, "part_num is required", ["part_num"])
     } else if (!name || !categoryId) {
-      rejectedRows.push({
-        file: row.file,
-        row: row.row,
-        reason: "name and part_cat_id are required",
-      })
-    } else if (seenParts.has(partNumber)) {
-      rejectedRows.push({
-        file: row.file,
-        row: row.row,
-        reason: `duplicate part_num ${partNumber}`,
-      })
-    } else if (!categories.has(categoryId)) {
+      hold(row, "name and part_cat_id are required", ["part_num"])
+    } else if (ambiguousCategories.has(categoryId)) {
+      const reason = `part_cat_id ${categoryId} is ambiguous in part_categories.csv`
       unmatchedRows.push({
         file: row.file,
         row: row.row,
-        reason: `part_cat_id ${categoryId} is not present in part_categories.csv`,
+        reason,
       })
-      seenParts.add(partNumber)
+      hold(row, reason, ["part_num"])
+    } else if (!categories.has(categoryId)) {
+      const reason = `part_cat_id ${categoryId} is not present in part_categories.csv`
+      unmatchedRows.push({ file: row.file, row: row.row, reason })
+      hold(row, reason, ["part_num"])
     } else {
-      seenParts.add(partNumber)
       parts.push({
         part_number: partNumber,
         name,
@@ -391,7 +466,7 @@ export async function importCatalogSource(
   }
 
   const colors: CatalogColorInput[] = []
-  const seenColors = new Set<number>()
+  const colorRows = new Map<number, CsvRow>()
   const colorsCsv = parseCsv(source.colorsCsv, "colors.csv")
   requireColumns(colorsCsv.headers, "colors.csv", [
     "id",
@@ -407,31 +482,30 @@ export async function importCatalogSource(
     const transparent = parseBoolean(requiredValue(row, "is_trans"))
 
     if (!rawId || !Number.isSafeInteger(id) || id < 0 || !name) {
-      rejectedRows.push({
-        file: row.file,
-        row: row.row,
-        reason: "a valid non-negative id and name are required",
-      })
-    } else if (seenColors.has(id)) {
-      rejectedRows.push({
-        file: row.file,
-        row: row.row,
-        reason: `duplicate color id ${id}`,
-      })
-    } else if (!/^[A-F0-9]{6}$/.test(rgb)) {
-      rejectedRows.push({
-        file: row.file,
-        row: row.row,
-        reason: "rgb must be six hexadecimal characters",
-      })
+      hold(row, "a valid non-negative id and name are required", ["id"])
+      continue
+    }
+
+    if (colorRows.has(id)) {
+      const reason = `ambiguous duplicate color id ${id}`
+      const earlierRow = colorRows.get(id)!
+      const acceptedIndex = colors.findIndex(
+        (color) => color.rebrickable_id === id,
+      )
+      if (acceptedIndex >= 0) {
+        colors.splice(acceptedIndex, 1)
+      }
+      hold(earlierRow, reason, ["id"])
+      hold(row, reason, ["id"])
+      continue
+    }
+    colorRows.set(id, row)
+
+    if (!/^[A-F0-9]{6}$/.test(rgb)) {
+      hold(row, "rgb must be six hexadecimal characters", ["id"])
     } else if (transparent === null) {
-      rejectedRows.push({
-        file: row.file,
-        row: row.row,
-        reason: "is_trans must be a boolean value",
-      })
+      hold(row, "is_trans must be a boolean value", ["id"])
     } else {
-      seenColors.add(id)
       colors.push({
         rebrickable_id: id,
         name,
@@ -457,7 +531,7 @@ export async function importCatalogSource(
     ])
   }
   const imageAssets: CatalogImageAssetInput[] = []
-  const seenStorageKeys = new Set<string>()
+  const imageRows = new Map<string, CsvRow>()
   const partNumbers = new Set(parts.map((part) => part.part_number))
 
   for (const row of imagesCsv.rows) {
@@ -469,61 +543,67 @@ export async function importCatalogSource(
     const attribution = requiredValue(row, "attribution")
     const commercialUse = parseBoolean(requiredValue(row, "commercial_use"))
 
+    if (storageKey && imageRows.has(storageKey)) {
+      const reason = `ambiguous duplicate storage_key ${storageKey}`
+      const earlierRow = imageRows.get(storageKey)!
+      const acceptedIndex = imageAssets.findIndex(
+        (asset) => asset.storage_key === storageKey,
+      )
+      if (acceptedIndex >= 0) {
+        imageAssets.splice(acceptedIndex, 1)
+      }
+      hold(earlierRow, reason, ["storage_key", "part_num"])
+      hold(row, reason, ["storage_key", "part_num"])
+      continue
+    }
+    if (storageKey) {
+      imageRows.set(storageKey, row)
+    }
+
     if (commercialUse !== true) {
-      rejectedRows.push({
-        file: row.file,
-        row: row.row,
-        reason: "commercial-use rights must be explicitly confirmed",
-      })
+      hold(row, "commercial-use rights must be explicitly confirmed", [
+        "storage_key",
+        "part_num",
+      ])
     } else if (
       !partNumber ||
       !storageKey ||
-      !license ||
-      !attribution ||
+      !isEvidenceValue(license) ||
+      !isEvidenceValue(attribution) ||
       !isHttpsUrl(licenseUrl)
     ) {
-      rejectedRows.push({
-        file: row.file,
-        row: row.row,
-        reason: "part, storage key, license, HTTPS license URL, and attribution are required",
-      })
+      hold(
+        row,
+        "part, storage key, non-placeholder license, HTTPS license URL, and attribution are required",
+        ["storage_key", "part_num"],
+      )
     } else if (sourceUrl !== REBRICKABLE_DOWNLOADS_URL) {
-      rejectedRows.push({
-        file: row.file,
-        row: row.row,
-        reason: "image source must be the published Rebrickable bulk downloads page",
-      })
-    } else if (seenStorageKeys.has(storageKey)) {
-      rejectedRows.push({
-        file: row.file,
-        row: row.row,
-        reason: `duplicate storage_key ${storageKey}`,
-      })
+      hold(
+        row,
+        "image source must be the published Rebrickable bulk downloads page",
+        ["storage_key", "part_num"],
+      )
     } else if (!partNumbers.has(partNumber)) {
-      unmatchedRows.push({
-        file: row.file,
-        row: row.row,
-        reason: `part_num ${partNumber} is not present in parts.csv`,
-      })
+      const reason = `part_num ${partNumber} is not present in parts.csv`
+      unmatchedRows.push({ file: row.file, row: row.row, reason })
+      hold(row, reason, ["storage_key", "part_num"])
     } else if (!source.imageStorageDirectory) {
-      rejectedRows.push({
-        file: row.file,
-        row: row.row,
-        reason: "CATALOG_IMAGE_STORAGE_DIR is required for image imports",
-      })
+      hold(row, "CATALOG_IMAGE_STORAGE_DIR is required for image imports", [
+        "storage_key",
+        "part_num",
+      ])
     } else {
       try {
         await validateImageStorageKey(source.imageStorageDirectory, storageKey)
       } catch (error) {
-        rejectedRows.push({
-          file: row.file,
-          row: row.row,
-          reason: error instanceof Error ? error.message : String(error),
-        })
+        hold(
+          row,
+          error instanceof Error ? error.message : String(error),
+          ["storage_key", "part_num"],
+        )
         continue
       }
 
-      seenStorageKeys.add(storageKey)
       imageAssets.push({
         part_number: partNumber,
         storage_key: storageKey,
@@ -537,7 +617,6 @@ export async function importCatalogSource(
     }
   }
 
-  const manifest = parseManifest(source.manifestJson)
   const sourceHash = createHash("sha256")
     .update(
       [
@@ -603,9 +682,24 @@ export async function importCatalogSource(
     attribution: manifest.attribution,
     imported_count: imported,
     updated_count: updated,
-    rejected_count: rejectedRows.length,
+    held_count: heldRows.length,
+    rejected_count: 0,
     unmatched_count: unmatchedRows.length,
   })
+
+  if (heldRows.length) {
+    await repository.createCatalogImportExceptions(
+      heldRows.map((row) => ({
+        catalog_import_id: importRecord.id,
+        source_file: row.file,
+        source_row: row.row,
+        source_key: row.sourceKey,
+        source_version: sourceVersion,
+        validation_reason: row.reason,
+        status: "held",
+      })),
+    )
+  }
 
   const partsToCreate: CatalogPartInput[] = []
   const partsToUpdate: Array<CatalogPartInput & { id: string }> = []
@@ -663,11 +757,13 @@ export async function importCatalogSource(
   }
 
   return {
+    accepted: imported,
     imported,
     updated,
-    rejected: rejectedRows.length,
+    held: heldRows.length,
+    rejected: 0,
     unmatched: unmatchedRows.length,
-    rejectedRows,
+    heldRows,
     unmatchedRows,
     sourceVersion,
   }
