@@ -2,40 +2,44 @@
 
 ## Test Coverage
 
-- Backend unit tests cover catalog parsing/import behavior, repeat import keys, rejected/unmatched rows, image rights/path cases, tenant resolution/membership and storefront security helpers.
-- Database bootstrap uses Node `node:test` and covers URL/name validation, existing database behavior, creation failure and migration failure.
-- Backend Jest config defines unit and integration test patterns, but only integration setup was found; no HTTP integration specification files were present.
-- Storefront unit-spec files cover host forwarding, image proxy and search client behavior. No storefront test command/runner is declared in its package manifest.
-- No coverage config or coverage threshold was found.
-- No tests, builds, application programs or migrations were run during this scan.
+- Backend catalog unit tests cover repeat import keys, malformed/unmatched/ambiguous rows, source evidence gating and image storage validation.
+- Catalog exception-review unit tests cover reject/resolve transitions, re-import resolution checks and import counters.
+- A Medusa module integration test asserts transaction rollback across catalog records, provenance, exceptions and review history.
+- Admin API route unit tests cover authenticated listing/review, actor ID recording, invalid actions and repeated transitions.
+- Backend Jest config, bootstrap tests, storefront specs and their wider test coverage were described in the prior scan and were not re-verified in this focused run.
+- No coverage config or threshold was identified in the prior scan; no tests, builds, application programs or migrations were run in this run.
 
 ## Static Quality and Configuration
 
-- Root backend lint is based on `@medusajs/eslint-plugin` recommended configuration; storefront uses Next's Core Web Vitals and TypeScript rules.
-- TypeScript is used across backend and storefront. Storefront `next.config.js` enables `typescript.ignoreBuildErrors`, weakening build-time type validation.
-- `turbo.json` defines build/dev/start/lint/test/seed tasks; backend package scripts include explicit test variants, not a plain `test` script.
-- Root documentation and source configuration disagree on Node requirement (README requires 24; package engine is `>=22.23.4`).
+- Backend declares `medusa lint`; root declares Turbo `lint`. Linter configuration was not in the focused source snapshot.
+- TypeScript is used across backend and storefront. The prior scan noted storefront `next.config.js` enables `typescript.ignoreBuildErrors`; that file was outside this scan and was not re-verified.
+- Root `backend:seed` delegates to Turbo `seed` for `@dtc/backend`, while the backend manifest does not declare a `seed` script; verify the intended task path.
+- Prior scan noted root README and package Node requirements disagree; not re-verified in this focused run.
 
 ## Error Handling and Resilience
 
-- Importer performs row-level validation and returns rejected/unmatched details rather than silently mapping bad references.
-- Database bootstrap validates target URL/name before connecting, closes the client in `finally`, and propagates database/migration failures.
-- Catalog service uses Medusa transaction-manager injection; no dedicated failure-in-the-middle rollback test or operator rollback command was identified.
-- Re-import uses natural keys to update parts/colors rather than duplicate those rows, but each execution creates a new import provenance record.
-- UCP idempotency is an in-memory cache, is limited to ten minutes and will not deduplicate across process restarts/instances.
+- Importer performs row-level validation and persists held exceptions with validation reasons rather than silently mapping bad references.
+- Source manifest validation fails before catalog writes when source identity, retrieval date, license or attribution evidence is invalid/placeholder.
+- Image checks enforce affirmative commercial-use input, attribution, HTTPS license URL, configured storage and path containment; they cannot verify the legal grant.
+- Catalog import and exception review use Medusa transaction-manager injection; integration test source asserts rollback on injected failure.
+- Re-import uses natural keys to update matching records rather than duplicate those rows, but each execution creates a new import provenance record.
+- No explicit user-facing dry-run or rollback workflow was identified in the focused paths.
 
 ## Technical Debt and Risks
 
-- The catalog feature is manual import only; no weekly fetch, clean-row automatic publication, durable exception-review queue, or audit-friendly reviewer disposition exists.
-- Manifest rights and attribution are accepted as operator assertions; the docs state code cannot determine legal sufficiency, and the source terms returned HTTP 403 during a prior implementation check.
+- Catalog data acquisition is manual; no weekly fetch, scheduled job, worker or automated source download is implemented.
+- Manifest rights and attribution are operator assertions; code cannot determine legal sufficiency. Rebrickable terms must be checked at each acquisition.
 - `source_hash` covers the input CSV strings, not the manifest/evidence JSON.
-- Image checks enforce affirmative commercial-use input, attribution, HTTPS license URL, configured storage and path containment, but cannot verify the legal grant.
-- No Bricqer connector, synchronization worker, catalog scheduled job or durable acquisition/retry state was found.
-- Five explicit search-index TODOs concern unobserved pricing and product-link updates; storefront cart/account UI also contains inventory and notification TODOs.
-- No CI workflow or deploy pipeline was present in the inspected repository structure.
+- Catalog associations are represented with text identifiers; no foreign-key constraints were found in the inspected catalog model/migration definitions.
+- The `db:setup` command target is not in the supplied paths, so local database creation and migration procedure are not verified. Production provisioning and deployment are also outside scope.
+- Prior scan documented search-index event gaps, storefront TODOs, and broader CI/deploy observations. Those code areas are demoted to shallow for this stale-store merge and were not re-verified.
 
 ## Documentation Quality
 
-- Root README documents setup, catalog import inputs and safety boundaries.
-- `docs/catalog-data-acquisition.md` is explicit about official bulk downloads, operator verification, attribution, separate image rights and row review.
-- Root README's concluding status statement still describes host routing/checkout prep as future work, despite corresponding code and a newer remaining-work plan describing those as implemented.
+- `docs/catalog-data-acquisition.md` is explicit about official bulk downloads, operator verification, attribution, separate image rights, import command and row review.
+- Documentation states automated acquisition is future work and that successful import is not confirmation of licensing.
+- Prior broader scan noted root README status statements that may lag implementation; not re-verified.
+
+## Scan Freshness Note
+
+This focused scan re-verified only the paths in the current timestamp scope. Prior CodeKB prose outside those paths is preserved for continuity but is no longer claimed as verified deep coverage; see `reverse-engineering-timestamp.md`.

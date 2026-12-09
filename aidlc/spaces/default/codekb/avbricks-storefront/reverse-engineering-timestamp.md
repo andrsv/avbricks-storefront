@@ -2,32 +2,44 @@
 
 ## Run Record
 
-- Date: 2026-12-07T07:39:43.672+01:00
-- Commit: a1194de4a29bc1fd95973889ceb84c793f4c040f
+- Date: 2026-12-09
+- Commit: 3c18df0fd4c020a543dd9d48c076cafd04fc6068
 
 ## Scope of Analysis
 
 ```yaml
 scope_version: 1
 kind: partial
-intent: catalog-refresh
-fingerprint: 64583300c0a0a39ff3af342e66040c230a6dde04
+intent: catalog-readiness
+fingerprint: a6832059b3ad8dac6e5bd3213ded390bc49801c6
 analyzed:
   paths:
-    - README.md
     - package.json
-    - turbo.json
-    - eslint.config.ts
     - apps/backend/package.json
     - apps/backend/medusa-config.ts
+    - apps/backend/src/modules/catalog/
+    - apps/backend/src/migration-scripts/
+    - apps/backend/src/scripts/
+    - apps/backend/src/api/admin/catalog-exceptions/
+    - apps/backend/src/api/middlewares.ts
+    - docs/catalog-data-acquisition.md
+  components:
+    - Catalog Metadata Import
+    - Catalog Exception Review
+    - Catalog PostgreSQL Schema and Migrations
+    - Catalog Exception Administration API
+    - Backend Runtime and Seed Configuration
+shallow:
+  paths:
+    - README.md
+    - turbo.json
+    - eslint.config.ts
     - apps/backend/scripts/
     - apps/backend/src/api/
-    - apps/backend/src/modules/catalog/
     - apps/backend/src/modules/tenant/
     - apps/backend/src/workflows/
     - apps/backend/src/links/
     - apps/backend/src/search/
-    - apps/backend/src/migration-scripts/
     - apps/backend/src/lib/
     - apps/storefront/package.json
     - apps/storefront/src/middleware.ts
@@ -41,18 +53,13 @@ analyzed:
     - apps/storefront/src/modules/search/components/search-form/
     - apps/storefront/src/modules/products/templates/
     - apps/storefront/src/modules/checkout/components/payment-button/
-    - docs/catalog-data-acquisition.md
-  components:
-    - Catalog Metadata Import
-    - Tenant and Seller Identity
-    - Backend Tenant Catalog API
-    - Tenant Workflows and Module Link
-    - Storefront Catalog Experience
-    - UCP Adapter
-    - Commerce Search Index
-    - Workspace and Runtime Configuration
-shallow:
-  paths:
+    - apps/backend/src/api/README.md
+    - apps/backend/src/api/admin/custom/
+    - apps/backend/src/api/admin/tenants/
+    - apps/backend/src/api/seller/
+    - apps/backend/src/api/store/
+    - apps/backend/src/api/storefront/
+    - apps/backend/src/api/utils/
     - apps/backend/src/admin/
     - apps/backend/src/jobs/
     - apps/backend/src/subscribers/

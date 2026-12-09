@@ -22,5 +22,13 @@
     "scope": "express",
     "status": "complete",
     "request": "60111d35"
+  },
+  {
+    "uuid": "01a25805-a067-7f1c-ba8d-a42ff3a506d4",
+    "slug": "catalog-readiness",
+    "dirName": "261208-catalog-readiness",
+    "scope": "express",
+    "status": "in-flight",
+    "request": "da011e19"
   }
 ]
