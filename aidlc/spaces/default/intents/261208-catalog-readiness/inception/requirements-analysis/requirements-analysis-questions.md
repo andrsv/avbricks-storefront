@@ -9,7 +9,7 @@ B. Apply the catalog migrations, but leave catalog data import for later.
 C. Prepare the reproducible steps and code only; make no local database changes.
 X. Other (please specify)
 
-[Answer]: A, I dont have a source directory, but you created some scripts, so it should be possible to download the catalog metadata. Follow-up: "I've downloaded the terms and api info. I've also downloaded the catalog, and i downloaded the images for dark red color 320. The url to download all images for dark red color is https://cdn.rebrickable.com/media/downloads/ldraw/parts_320.zip. The other colors have similar files"
+[Answer]: A, I dont have a source directory, but you created some scripts, so it should be possible to download the catalog metadata. Follow-up: "I've downloaded the terms and api info. I've also downloaded the catalog, and i downloaded the images for dark red color 320. The url to download all images for dark red color is https://cdn.rebrickable.com/media/downloads/ldraw/parts_320.zip. The other colors have similar files" Follow-up: "continue, I want the photos downloaded (with a plan for downloading it to prod as well, and I want the catalog imported into my database, including running migration scripts if necessary"
 
 ## Q2. [operations engineer] Catalog source files
 
@@ -41,7 +41,7 @@ B. Include official LDraw parts archives for all catalog colors, using the `part
 C. Include only the already downloaded Dark Red archive (`parts_320.zip`).
 X. Other (please specify)
 
-[Answer]:
+[Answer]: B. Include official LDraw parts archives for all catalog colors, using the `parts_<color_id>.zip` pattern. This follows the request: "I want the photos downloaded" and "The other colors have similar files". Also provide a production download plan; do not download to or change production now.
 
 ## Q5. [operations engineer] Metadata archive URLs
 
@@ -51,5 +51,15 @@ A. I will provide the official Rebrickable URLs for `parts.csv`, `colors.csv`, a
 B. Use the local files for this setup and defer the downloader until the official URLs are available.
 X. Other (please specify)
 
-[Answer]:
+[Answer]: https://cdn.rebrickable.com/media/downloads/all_downloads.zip?1796740042.754888. Verification on 2026-12-09: the supplied URL and the same URL without the query string both return HTTP 200 as application/zip; the archive reports 20,379,207 bytes.
+
+## Q6. [operations engineer] Importing downloaded image assets
+
+The importer treats image assets separately from metadata and requires an `images.csv`, local files, and per-asset rights and attribution evidence. After downloading the LDraw archives, should this work also register the images in the catalog database?
+
+A. Import/register the downloaded image assets locally when the required source and rights evidence is available.
+B. Download the image archives only; leave image registration/import for later.
+X. Other (please specify)
+
+[Answer]:A
 
