@@ -35,7 +35,8 @@ registered, or published.
   per-color errors are recorded in `catalog-downloads/download-manifest.json`
   and listed in `open-questions.md`. Color 320, the requested dark-red archive,
   succeeded. No verified alternate source or mapping is available, so retrying
-  the same URLs is not a justified repair.
+  the same URLs is not a justified repair. The user chose **Accept failure**;
+  DATA-01 remains Not Met and is carried to the stage approval gate.
 - **Earlier failures repaired by the Code Generation loop-back:** the missing
   `jest` import, negative color-sentinel handling, and invalid traceability
   targets are fixed. The backend build, acquisition and importer tests, full

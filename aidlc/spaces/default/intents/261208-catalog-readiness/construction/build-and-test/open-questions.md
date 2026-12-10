@@ -46,6 +46,9 @@ been verified, so those URLs were not retried.
    approval gate with the missing archives documented.
 2. **Abort** — stop this workflow here so it can be resumed later.
 
+**Answer:** Accept failure. DATA-01 remains Not Met and is carried to the
+Build and Test approval gate; no retry or alternate source was authorized.
+
 The missing color IDs are: 1052, 1063, 1064, 1066, 1068, 1070, 1072, 1074,
 1075, 1076, 1078, 1079, 1080, 1081, 1082, 1083, 1084, 1085, 1086, 1087,
 1088, 1090, 1091, 1092, 1093, 1095, 1096, 1097, 1098, 1099, 1100, 1101,

@@ -5,7 +5,8 @@
 **Overall:** Not ready for approval. The backend build, all unit tests, local
 migrations, metadata import, and requirement traceability passed. The acquisition
 is incomplete: 77 of 274 color archive URLs returned HTTP 404. The missing
-archives and the required decision are documented in `open-questions.md`.
+archives are documented in `open-questions.md`; the user chose to accept this
+failure for stage review. DATA-01 remains Not Met.
 
 **Readiness:** Build-ready: Yes. Unit-test-ready: Yes. Metadata import: Yes.
 LDraw archives: Partial (197 of 274). Deployment-ready: No production operation
@@ -36,7 +37,7 @@ focused suites passed 11/11 and 8/8 tests; the full suite passed 8 suites and
 ## Outstanding Items
 
 - The 77 HTTP 404 color archives prevent DATA-01 from meeting its requirement.
-  Their IDs and the choices for resolving the gap are in `open-questions.md`.
+  Their IDs and the recorded failure decision are in `open-questions.md`.
 - The existing terms copy has no retrieval date and does not establish image-use
   rights. Keep image extraction, registration, and publication blocked until
   current rights and attribution are verified.
