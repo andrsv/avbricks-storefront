@@ -1,6 +1,9 @@
 import { HttpTypes } from "@medusajs/types"
 import { NextRequest, NextResponse } from "next/server"
-import { createTenantForwardingHeaders } from "@lib/tenant-context"
+import {
+  createTenantForwardingHeaders,
+  getLocalTenantRedirectUrl,
+} from "@lib/tenant-context"
 
 const BACKEND_URL = process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL
 const PUBLISHABLE_API_KEY = process.env.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY
@@ -77,6 +80,15 @@ function getDownstreamHeaders(request: NextRequest, host: string, signature: str
 
 export async function middleware(request: NextRequest) {
   const host = request.headers.get("host")
+  const localTenantRedirect = getLocalTenantRedirectUrl(
+    request.nextUrl,
+    host,
+    process.env.NODE_ENV === "development",
+  )
+  if (localTenantRedirect) {
+    return NextResponse.redirect(localTenantRedirect)
+  }
+
   if (!host || !BACKEND_URL) {
     return NextResponse.json({ error: "Storefront host could not be validated" }, { status: 503 })
   }

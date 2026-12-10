@@ -9,6 +9,38 @@ export function getStorefrontRequestHost(headers: {
   return host
 }
 
+export function getLocalTenantRedirectUrl(
+  requestUrl: URL,
+  host: string | null,
+  isDevelopment: boolean,
+) {
+  if (!isDevelopment || !host) {
+    return
+  }
+
+  let hostUrl: URL
+  try {
+    hostUrl = new URL(`http://${host}`)
+  } catch {
+    return
+  }
+
+  if (
+    hostUrl.hostname !== "localhost" ||
+    hostUrl.username ||
+    hostUrl.password ||
+    hostUrl.pathname !== "/" ||
+    hostUrl.search ||
+    hostUrl.hash
+  ) {
+    return
+  }
+
+  const redirectUrl = new URL(requestUrl)
+  redirectUrl.hostname = "shop.localhost"
+  return redirectUrl
+}
+
 export async function createTenantForwardingHeaders(host: string) {
   const secret = process.env.TENANT_CONTEXT_SIGNING_SECRET
   if (!secret || secret.length < 32) {

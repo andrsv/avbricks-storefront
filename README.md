@@ -33,6 +33,14 @@ npm run db:setup --workspace=@dtc/backend
 
 The bootstrap checks PostgreSQL for the named database, creates it if missing, closes the admin connection, and then runs Medusa's local `db:migrate` command. It stops before migrations if database creation fails and propagates migration failures.
 
+Create the default development tenant after the database is migrated:
+
+```powershell
+npm run tenant:dev --workspace=@dtc/backend
+```
+
+This command is idempotent and uses `TENANT_PLATFORM_DOMAIN` from the backend environment. In development, `http://localhost:8000` redirects to the default tenant at `http://shop.localhost:8000`; use the tenant-specific host when accessing the storefront directly.
+
 Run the backend and storefront in separate terminals:
 
 ```powershell

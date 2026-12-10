@@ -17,6 +17,7 @@
     "start": "medusa start",
     "dev": "medusa develop",
     "lint": "medusa lint",
+    "tenant:dev": "medusa exec ./src/scripts/create-dev-tenant.ts",
     "db:setup": "node scripts/setup-database.mjs",
     "catalog:download": "node scripts/catalog-download.cjs",
     "catalog:import": "medusa exec ./src/scripts/import-catalog.ts",
