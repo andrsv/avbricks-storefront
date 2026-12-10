@@ -30,5 +30,13 @@
     "scope": "express",
     "status": "complete",
     "request": "da011e19"
+  },
+  {
+    "uuid": "01a25fe0-3348-746c-8f6b-a993926dde4f",
+    "slug": "mock-sync-prototype",
+    "dirName": "261210-mock-sync-prototype",
+    "scope": "poc",
+    "status": "in-flight",
+    "request": "2e200e7f"
   }
 ]
