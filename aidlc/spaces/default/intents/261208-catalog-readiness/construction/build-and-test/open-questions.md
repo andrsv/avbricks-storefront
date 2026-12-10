@@ -1,6 +1,9 @@
-# Open Decision
+# Build and Test Questions
 
-Build and Test found three issues in the approved Code Generation outputs:
+## Previous Build-and-Test Decision (Resolved)
+
+The initial Build and Test run found three issues in the approved Code
+Generation outputs:
 
 - The backend build fails because the acquisition test calls `jest.fn()` without
   importing `jest` from `@jest/globals`.
@@ -60,12 +63,11 @@ permission and attribution evidence should govern extraction, registration,
 and production use? Until verified evidence is available, no image contents
 will be extracted, registered, or published.
 
-## Local Commit Blocker
+## Local Commit Status
 
-The earlier request to commit appropriate changes is also blocked: `git status`
-exits with repeated `wrong index v2 file size` errors for
-`.git/objects/pack/pack-7eb175b25fc33a5e6b18dfd7012edaae35a4f04f6926cf01d86afef060cd563b.idx`.
-No files were staged by this pass, and the user's `catalog/img/` files remain
-untracked and untouched. Should I attempt to repair this local pack index after
-the Build and Test decision, or should the repository be repaired outside this
-run?
+Commit completed locally on branch `storefront-implementation` as
+`60e6881e6e0dbd932391cf4181487a6875a8ebf1` (`Add Rebrickable catalog
+acquisition and import`). Git still reports a malformed derived pack index at
+`.git/objects/pack/pack-7eb175b25fc33a5e6b18dfd7012edaae35a4f04f6926cf01d86afef060cd563b.idx`,
+but this warning did not prevent the commit. The user's `catalog/img/` remains
+untracked and was intentionally excluded; image-use rights are not verified.
