@@ -88,3 +88,6 @@ aidlc/diagnostics/
 
 # IDE
 .idea/
+
+# Reproducible catalog source downloads and staged files
+catalog-downloads/
