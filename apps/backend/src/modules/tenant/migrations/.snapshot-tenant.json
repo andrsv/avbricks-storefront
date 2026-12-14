@@ -89,6 +89,25 @@
           ],
           "mappedType": "enum"
         },
+        "sync_role": {
+          "name": "sync_role",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": "'slave'",
+          "comment": null,
+          "enumItems": [
+            "master",
+            "slave"
+          ],
+          "mappedType": "enum"
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamptz",

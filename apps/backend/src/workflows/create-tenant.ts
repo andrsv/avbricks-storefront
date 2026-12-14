@@ -12,6 +12,7 @@ type CreateTenantInput = {
   slug: string
   domain: string
   status: "active"
+  sync_role?: "master" | "slave"
 }
 
 const createTenantStep = createStep(

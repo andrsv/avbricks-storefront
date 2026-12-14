@@ -1,0 +1,4252 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.1//EN" "http://www.w3.org/TR/xhtml11/DTD/xhtml11.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" xml:lang="en">
+<head>
+<title>BrickLink API</title>
+<meta http-equiv="content-type" content="text/html; charset=utf-8" />
+<style>
+body { font-family: Verdana,Tahoma,Arial,sans-serif; font-size: 12px; }
+h1, h2, h3, h4 {  font-family: "Trebuchet MS",Georgia,"Times New Roman",serif; }
+ul.toc { padding: 4px; margin-left: 0; }
+ul.toc li { list-style-type:none; }
+ul.toc li.heading2 { margin-left: 1em; }
+ul.toc li.heading3 { margin-left: 2em; }
+a.wiki-anchor { display: none; margin-left: 6px; text-decoration: none; }
+a.wiki-anchor:hover { color: #aaa !important; text-decoration: none; }
+h1:hover a.wiki-anchor, h2:hover a.wiki-anchor, h3:hover a.wiki-anchor { display: inline; color: #ddd; }
+
+table { border-spacing: 0px }
+td { padding: 4px 4px 4px 4px; border: 1px solid black; }
+th { padding: 4px 4px 4px 4px; border: 1px solid black; background-color: #cccccc;}
+pre { background-color: #eeeeee; 
+ white-space: pre-wrap;       /* css-3 */
+ white-space: -moz-pre-wrap;  /* Mozilla, since 1999 */
+ white-space: -pre-wrap;      /* Opera 4-6 */
+ white-space: -o-pre-wrap;    /* Opera 7 */
+ word-wrap: break-word;       /* Internet Explorer 5.5+ */word-break: break-all;
+}
+</style>
+</head>
+<body>
+
+<center><font size="6"> BrickLink API Manual </font></center>
+<hr/>
+<h1><strong>Index by title</strong></h1>
+<ul>
+	<li><a href="#Main">Main</a></li>
+    <li><a href="#API_Draft">API References</a></li>
+    <li><a href="#Authorization">Authorization</a></li>
+    <li><a href="#CatalogMethod">CatalogMethod</a></li>
+    <li><a href="#CatalogResource">CatalogResource</a></li>
+    <li><a href="#CategoryMethod">CategoryMethod</a></li>
+    <li><a href="#CategoryResource">CategoryResource</a></li>
+    <li><a href="#ColorMethod">ColorMethod</a></li>
+    <li><a href="#ColorResource">ColorResource</a></li>
+    <li><a href="#Error_Handling">Error Handling</a></li>
+    <li><a href="#FeedbackMethod">FeedbackMethod</a></li>
+    <li><a href="#FeedbackResource">FeedbackResource</a></li>
+    <li><a href="#General_Notes">General Notes</a></li>
+    <li><a href="#Getting_Started">Getting Started</a></li>
+    <li><a href="#OrderMethod">OrderMethod</a></li>
+    <li><a href="#OrderResource">OrderResource</a></li>
+    <li><a href="#PushNotificationMethod">PushNotificationMethod</a></li>
+    <li><a href="#PushNotificationResource">PushNotificationResource</a></li>
+    <li><a href="#UserInventoryMethod">UserInventoryMethod</a></li>
+    <li><a href="#UserInventoryResource">UserInventoryResource</a></li>
+</ul>
+
+
+<hr />
+<a name="Main"></a>
+<a name="Wiki_BrickLink-API"></a>
+<h1 >BrickLink API<a href="#Wiki_BrickLink-API" class="wiki-anchor">&para;</a></h1>
+
+
+	<a name="Wiki_Getting-Started"></a>
+<h2 ><a href="#Getting_Started" class="wiki-page">Getting Started</a><a href="#Wiki_Getting-Started" class="wiki-anchor">&para;</a></h2>
+
+
+	<a name="Wiki_API-References"></a>
+<h2 ><a href="#API_Draft" class="wiki-page">API References</a><a href="#Wiki_API-References" class="wiki-anchor">&para;</a></h2>
+<hr />
+<a name="Getting_Started"></a>
+<a name="Getting_Started_Getting-Started"></a>
+<h1 >Getting Started<a href="#Getting_Started_Getting-Started" class="wiki-anchor">&para;</a></h1>
+
+
+	<a name="Getting_Started_Getting-a-Consumer-Key"></a>
+<h2 >Getting a Consumer Key<a href="#Getting_Started_Getting-a-Consumer-Key" class="wiki-anchor">&para;</a></h2>
+
+
+<a href="https://alpha.bricklink.com/pages/api/register_consumer.page" class="external">Login</a> with your BrickLink account to get your consumer key and consumer secret.
+	<ul>
+	<li>The consumer key publicly identifies your API account and will never be changed. </li>
+		<li>The consumer secret is your confidential API password and can be changed.</li>
+	</ul>
+
+
+	<a name="Getting_Started_Obtain-Access-Tokens"></a>
+<h2 >Obtain Access Tokens<a href="#Getting_Started_Obtain-Access-Tokens" class="wiki-anchor">&para;</a></h2>
+
+
+Register static IP addresses of your endpoint client, then access tokens and token secrets will be issued for each of your IP addresses.
+	<ul>
+	<li>You can access the BrickLink resources only from the registered location.</li>
+		<li>Since the access token has no expiration date, token secret should be stored securely. (If it is exposed, you should reissue it)</li>
+	</ul>
+
+
+	<a name="Getting_Started_Register-Notification-URLs"></a>
+<h2 >Register Notification URLs<a href="#Getting_Started_Register-Notification-URLs" class="wiki-anchor">&para;</a></h2>
+
+
+	<p>The BrickLink API provides push notifications that let you watch for changes to resources. To receive notifications, register callback URLs that will be used to send information of resources that have changed.</p>
+
+
+	<p>After a successful URL registration, the system will send an http POST request on the callback URL whenever one of following event is raised. The body will be a list of <a href="#PushNotificationResource_Notification" class="wiki-page">push notification resource</a>s</p>
+
+
+	<ul>
+	<li>Order
+	<ul>
+	<li>You received a new order.</li>
+		<li>Buyer updates an order status.</li>
+		<li>Items of an order are updated (added or deleted). </li>
+	</ul>
+	</li>
+		<li>Message
+	<ul>
+	<li>You received a new message.</li>
+	</ul>
+	</li>
+		<li>Feedback
+	<ul>
+	<li>You received a new feedback or reply</li>
+	</ul></li>
+	</ul>
+
+
+	<p>Please note: <strong>It does not guarantee delivery of all events</strong>.</p>
+
+	<a name="Getting_Started_Calling-BrickLink-API-methods"></a>
+<h2 >Calling BrickLink API methods<a href="#Getting_Started_Calling-BrickLink-API-methods" class="wiki-anchor">&para;</a></h2>
+
+
+	<p>Once you've finished the tasks listed above, you're ready to start.</p>
+<hr />
+<a name="API_Draft"></a>
+<a name="API_Draft_API-References"></a>
+<h1 >API References<a href="#API_Draft_API-References" class="wiki-anchor">&para;</a></h1>
+
+
+	<a name="API_Draft_Overview"></a>
+<h2 >Overview<a href="#API_Draft_Overview" class="wiki-anchor">&para;</a></h2>
+
+
+	<ul>
+	<li><a href="#General_Notes" class="wiki-page">General Notes</a></li>
+		<li><a href="#Authorization" class="wiki-page">Authentication &#38; Authorization</a></li>
+		<li><a href="#Error_Handling" class="wiki-page">Error Handling</a></li>
+	</ul>
+
+
+	<a name="API_Draft_Order"></a>
+<h2 >Order<a href="#API_Draft_Order" class="wiki-anchor">&para;</a></h2>
+
+
+	<ul>
+	<li><a href="#OrderResource" class="wiki-page">Resource Representations</a></li>
+		<li><a href="#OrderMethod" class="wiki-page">Method</a>
+	<ul>
+		<li><a href="#OrderMethod_Get-Orders" class="wiki-page"> Get Orders </a>: Lists the orders you received or placed.</li>
+		<li><a href="#OrderMethod_Get-Order" class="wiki-page"> Get Order</a>: Gets details of a specific order.</li>
+		<li><a href="#OrderMethod_Get-Order-Items" class="wiki-page"> Get Order Items</a>: Retrieves a list of items for the specified order.</li>
+		<li><a href="#OrderMethod_Get-Order-Messages" class="wiki-page"> Get Order Messages</a>: Retrieves a list of messages for the specified order.</li>
+		<li><a href="#OrderMethod_Get-Order-Feedback" class="wiki-page"> Get Order Feedback</a>: Retrieves a list of feedback for the specified order.</li>
+		<li><a href="#OrderMethod_Update-Order" class="wiki-page">Update Order</a>: Updates properties of a specific order.</li>
+		<li><a href="#OrderMethod_Update-Order-Status" class="wiki-page">Update Order Status</a>: Updates the status of a specific order.</li>
+	</ul></li>
+	</ul>
+
+
+	<a name="API_Draft_User-Inventory"></a>
+<h2 >User Inventory<a href="#API_Draft_User-Inventory" class="wiki-anchor">&para;</a></h2>
+
+
+	<ul>
+	<li><a href="#UserInventoryResource" class="wiki-page">Resource Representations</a></li>
+		<li><a href="#UserInventoryMethod" class="wiki-page">Method</a>
+	<ul>
+	<li><a href="#UserInventoryMethod_Get-Inventories" class="wiki-page">Get Inventories</a>:  Lists your inventories. </li>
+		<li><a href="#UserInventoryMethod_Get-Inventory" class="wiki-page">Get Inventory</a>: Gets the information about a specific inventory.</li>
+		<li><a href="#UserInventoryMethod_Create-Inventory" class="wiki-page">Create Inventory</a>: Creates a new inventory with an item.</li>
+		<li><a href="#UserInventoryMethod_Create-Inventories" class="wiki-page">Create Inventories</a>: Creates multiple inventories in a single request.</li>
+		<li><a href="#UserInventoryMethod_Update-Inventory" class="wiki-page">Update Inventory</a>: Updates the specified inventory.</li>
+		<li><a href="#UserInventoryMethod_Delete-Inventory" class="wiki-page">Delete Inventory</a>: Deletes the specified inventory.</li>
+	</ul></li>
+	</ul>
+
+
+	<a name="API_Draft_Catalog-Item"></a>
+<h2 >Catalog Item<a href="#API_Draft_Catalog-Item" class="wiki-anchor">&para;</a></h2>
+
+
+	<ul>
+	<li><a href="#CatalogResource" class="wiki-page">Resource Representations</a></li>
+		<li><a href="#CatalogMethod" class="wiki-page">Method</a>
+	<ul>
+	<li><a href="#CatalogMethod_Get-Item" class="wiki-page">Get Item</a>: Gets information of the specified item in BrickLink catalog.</li>
+		<li><a href="#CatalogMethod_Get-Supersets" class="wiki-page">Get Supersets</a>: Gets a list of items that include the specified item.</li>
+		<li><a href="#CatalogMethod_Get-Subsets" class="wiki-page">Get Subsets</a>(Part Out): Gets a list of items that are included in the specified item.</li>
+		<li><a href="#CatalogMethod_Get-Price-Guide" class="wiki-page">Get Price Guide</a>: Gets the price statistics of the specified item in BrickLink catalog.</li>
+	</ul></li>
+	</ul>
+
+
+	<a name="API_Draft_Feedback"></a>
+<h2 >Feedback<a href="#API_Draft_Feedback" class="wiki-anchor">&para;</a></h2>
+
+
+	<ul>
+	<li><a href="#FeedbackResource" class="wiki-page">Resource Representations</a></li>
+		<li><a href="#FeedbackMethod" class="wiki-page">Method</a>
+	<ul>
+	<li><a href="#FeedbackMethod_Get-Feedback-List" class="wiki-page">Get Feedback List</a>: Gets a list of feedback you received or posted.</li>
+		<li><a href="#FeedbackMethod_Get-Feedback" class="wiki-page">Get Feedback</a>: Gets a specified feedback.</li>
+		<li><a href="#FeedbackMethod_Post-Feedback" class="wiki-page">Post Feedback</a>: Posts a new feedback about the transaction.</li>
+		<li><a href="#FeedbackMethod_Reply-Feedback" class="wiki-page">Reply Feedback</a>: Replies to the feedback you received.</li>
+	</ul></li>
+	</ul>
+
+
+	<a name="API_Draft_Color"></a>
+<h2 >Color<a href="#API_Draft_Color" class="wiki-anchor">&para;</a></h2>
+
+
+	<ul>
+	<li><a href="#ColorResource" class="wiki-page">Resource Representations</a></li>
+		<li><a href="#ColorMethod" class="wiki-page">Method</a>
+	<ul>
+	<li><a href="#ColorMethod_Get-Color-List" class="wiki-page">Get Color List</a>: Lists all of the colors defined within BrickLink catalog.</li>
+		<li><a href="#ColorMethod_Get-Color" class="wiki-page">Get Color</a>: Gets information about a specific color.</li>
+	</ul></li>
+	</ul>
+
+
+	<a name="API_Draft_Category"></a>
+<h2 >Category<a href="#API_Draft_Category" class="wiki-anchor">&para;</a></h2>
+
+
+	<ul>
+	<li><a href="#CategoryResource" class="wiki-page">Resource Representations</a></li>
+		<li><a href="#CategoryMethod" class="wiki-page">Method</a>
+	<ul>
+	<li><a href="#CategoryMethod_Get-Category-List" class="wiki-page">Get Category List</a>: Lists all of the categories defined within BrickLink catalog.</li>
+		<li><a href="#CategoryMethod_Get-Category" class="wiki-page">Get Category</a>: Gets information about a specific category.</li>
+	</ul></li>
+	</ul>
+
+	<a name="API_Draft_Push-Notification"></a>
+<h2 >Push Notification<a href="#API_Draft_Push-Notification" class="wiki-anchor">&para;</a></h2>
+
+
+	<ul>
+	<li><a href="#PushNotificationResource" class="wiki-page">Resource Representations</a></li>
+		<li><a href="#PushNotificationMethod" class="wiki-page">Method</a>
+	<ul>
+	<li><a href="#PushNotificationMethod_Get-Notifications" class="wiki-page">Get Notifications</a>: Lists all unread push notifications.</li>
+	</ul></li>
+	</ul>
+<hr />
+<a name="General_Notes"></a>
+<a name="General_Notes_General-Notes"></a>
+<h1 >General Notes<a href="#General_Notes_General-Notes" class="wiki-anchor">&para;</a></h1>
+
+
+	<a name="General_Notes_API-Base-URL"></a>
+<h2 >API Base URL<a href="#General_Notes_API-Base-URL" class="wiki-anchor">&para;</a></h2>
+
+
+<pre>https://api.bricklink.com/api/store/v1</pre>
+
+	<a name="General_Notes_SSL-only"></a>
+<h2 >SSL only<a href="#General_Notes_SSL-only" class="wiki-anchor">&para;</a></h2>
+
+
+	<p>We require that all requests are done over SSL.</p>
+
+
+	<a name="General_Notes_UTF-8-encoding"></a>
+<h2 >UTF-8 encoding<a href="#General_Notes_UTF-8-encoding" class="wiki-anchor">&para;</a></h2>
+
+
+	<p>Every string passed to and from the Bricklink API needs to be UTF-8 encoded.</p>
+
+
+	<a name="General_Notes_Date-format"></a>
+<h2 >Date format<a href="#General_Notes_Date-format" class="wiki-anchor">&para;</a></h2>
+
+
+	<p>All timestamps in the API are strings in <a href="http://en.wikipedia.org/wiki/ISO_8601" class="external">ISO 8601</a> format: <br /><pre>
+yyyy-MM-dd'T'HH:mm:ss.SSSZ 
+2013-12-01T18:05:46.123Z
+</pre></p>
+
+
+	<a name="General_Notes_Rounding-policy"></a>
+<h2 >Rounding policy<a href="#General_Notes_Rounding-policy" class="wiki-anchor">&para;</a></h2>
+
+
+	<p>For all financial calculations, BrickLink API uses values with 4 decimal places. Any values that has greater precision will be rounded up to the 4 places.</p>
+
+	<a name="General_Notes_Request"></a>
+<h2 >Request<a href="#General_Notes_Request" class="wiki-anchor">&para;</a></h2>
+
+
+	<ul>
+	<li><a href="#Authorization" class="wiki-page">OAuth parameters</a> should be included in every request.</li>
+		<li>In the PUT or POST, you represent the resource object you wish to update as form of urlencoded JSON.  </li>
+		<li>Optional parameters (ex pagination info) should be provided as query string with urlencoded form.</li>
+	</ul>
+
+
+	<a name="General_Notes_Response"></a>
+<h2 >Response<a href="#General_Notes_Response" class="wiki-anchor">&para;</a></h2>
+
+
+	<p>BrickLink API supports returning resource representations as JSON with the following structure:</p>
+
+
+	<table>
+		<tr>
+			<th>Property Name </th>
+			<th>Value </th>
+			<th>Description </th>
+			<th>Notes </th>
+		</tr>
+		<tr>
+			<td> meta </td>
+			<td> Object </td>
+			<td> Extra information about the response </td>
+			<td> </td>
+		</tr>
+		<tr>
+			<td> meta.code </td>
+			<td> Integer </td>
+			<td> API result code. (2xx if successful, any other number otherwise) </td>
+			<td> <a href="#Error_Handling_Result-Code" class="wiki-page">Result Code</a></td>
+		</tr>
+		<tr>
+			<td> meta.message </td>
+			<td> String </td>
+			<td>  More granular information about the result </td>
+			<td> </td>
+		</tr>
+		<tr>
+			<td> meta.description </td>
+			<td> String </td>
+			<td> Detailed description of the result </td>
+			<td> </td>
+		</tr>
+		<tr>
+			<td> data </td>
+			<td> Object </td>
+			<td> Requested information. Depending on the type of request you made, the HTTP response message body may be empty (typically for DELETE messages), but if the body is not empty, it will always be JSON object. </td>
+			<td> </td>
+		</tr>
+	</table>
+
+
+
+
+<pre>
+<code class="json syntaxhl"><span class="CodeRay">{
+    <span class="key"><span class="delimiter">&quot;</span><span class="content">code</span><span class="delimiter">&quot;</span></span>:<span class="string"><span class="delimiter">&quot;</span><span class="content">200</span><span class="delimiter">&quot;</span></span>,
+    <span class="key"><span class="delimiter">&quot;</span><span class="content">message</span><span class="delimiter">&quot;</span></span>:<span class="string"><span class="delimiter">&quot;</span><span class="content">OK</span><span class="delimiter">&quot;</span></span>,
+    <span class="key"><span class="delimiter">&quot;</span><span class="content">description</span><span class="delimiter">&quot;</span></span>:<span class="string"><span class="delimiter">&quot;</span><span class="content">OK</span><span class="delimiter">&quot;</span></span>,
+    <span class="key"><span class="delimiter">&quot;</span><span class="content">data</span><span class="delimiter">&quot;</span></span>: {
+
+    }
+}</span></code><br /></pre>
+	
+<hr />
+<a name="Authorization"></a>
+<a name="Authorization_Authentication-38-Authorization"></a>
+<h1 >Authentication &#38; Authorization<a href="#Authorization_Authentication-38-Authorization" class="wiki-anchor">&para;</a></h1>
+
+
+	<a name="Authorization_Make-the-request-with-OAuth-protocol-parameters"></a>
+<h2 >Make the request with OAuth protocol parameters<a href="#Authorization_Make-the-request-with-OAuth-protocol-parameters" class="wiki-anchor">&para;</a></h2>
+
+
+All requests to BrickLink REST API requires you to authenticate using OAuth 1.0 like - but simpler flow. You can authorize your requests with your credentials provided after <a href="#BLAPI_Registration" class="wiki-page">registration</a>.
+	<ul>
+	<li>The parameters are sent in either the HTTP Authorization header or query part of the URL with JSON format.</li>
+		<li>All parameter names and values are escaped using the <a href="http://tools.ietf.org/html/rfc3986" class="external">RFC3986</a> percent-encoding (%xx) mechanism.</li>
+	</ul>
+
+
+	<a name="Authorization_Prameter-Details"></a>
+<h3 >Prameter Details<a href="#Authorization_Prameter-Details" class="wiki-anchor">&para;</a></h3>
+
+
+	<table>
+		<tr>
+			<th>Property name </th>
+			<th>Value </th>
+			<th>Note </th>
+		</tr>
+		<tr>
+			<td> oauth_version </td>
+			<td> String</td>
+			<td> must be <strong>1.0</strong> </td>
+		</tr>
+		<tr>
+			<td> oauth_consumer_key </td>
+			<td> String</td>
+			<td> The consumer key. </td>
+		</tr>
+		<tr>
+			<td> oauth_token </td>
+			<td> String</td>
+			<td> The access token. </td>
+		</tr>
+		<tr>
+			<td> oauth_timestamp </td>
+			<td> String</td>
+			<td> The timestamp is expressed in the number of seconds since January 1, 1970 00:00:00 GMT. </td>
+		</tr>
+		<tr>
+			<td> oauth_nonce </td>
+			<td> String</td>
+			<td> A random string, uniquely generated for each request. </td>
+		</tr>
+		<tr>
+			<td> oauth_signature_method </td>
+			<td> String </td>
+			<td> must be <strong>HMAC-SHA1</strong> </td>
+		</tr>
+		<tr>
+			<td> oauth_signature </td>
+			<td> String</td>
+			<td> The signature as defined in <a href="http://oauth.net/core/1.0/#signing_process" class="external">Signing Requests</a>. <br />- <a href="http://oauth.googlecode.com/svn/code/javascript/example/signature.html" class="external">Compute an OAuth request signature</a> </td>
+		</tr>
+	</table>
+
+
+
+
+	<a name="Authorization_Example"></a>
+<h3 >Example<a href="#Authorization_Example" class="wiki-anchor">&para;</a></h3>
+
+
+	<p>The request for the orders you received is:</p>
+
+
+<pre>
+<code class="php syntaxhl"><span class="CodeRay"><span class="label">https</span>:<span class="comment">//api.bricklink.com/api/store/v1/orders?direction=in</span>
+
+<span class="constant">Authorization</span>: <span class="constant">OAuth</span> realm=<span class="string"><span class="delimiter">&quot;</span><span class="delimiter">&quot;</span></span>,
+oauth_consumer_key=<span class="string"><span class="delimiter">&quot;</span><span class="content">REDACTED_EXAMPLE</span><span class="delimiter">&quot;</span></span>,
+oauth_token=<span class="string"><span class="delimiter">&quot;</span><span class="content">REDACTED_EXAMPLE</span><span class="delimiter">&quot;</span></span>,
+oauth_signature_method=<span class="string"><span class="delimiter">&quot;</span><span class="content">HMAC-SHA1</span><span class="delimiter">&quot;</span></span>,
+oauth_signature=<span class="string"><span class="delimiter">&quot;</span><span class="content">REDACTED_EXAMPLE</span><span class="delimiter">&quot;</span></span>,
+oauth_timestamp=<span class="string"><span class="delimiter">&quot;</span><span class="content">1191242096</span><span class="delimiter">&quot;</span></span>,
+oauth_nonce=<span class="string"><span class="delimiter">&quot;</span><span class="content">kllo9940pd9333jh</span><span class="delimiter">&quot;</span></span>,
+oauth_version=<span class="string"><span class="delimiter">&quot;</span><span class="content">1.0</span><span class="delimiter">&quot;</span></span> 
+</span></code><br /></pre>
+
+	<p>And if using query parameters:</p>
+
+
+<pre>
+<code class="php syntaxhl"><span class="CodeRay"><span class="label">https</span>:<span class="comment">//api.bricklink.com/api/store/v1/orders?direction=in&#38;Authorization={&quot;oauth_signature&quot;%3A&quot;REDACTED_EXAMPLE&quot;%2C&quot;oauth_nonce&quot;%3A&quot;kllo9940pd9333jh&quot;%2C&quot;oauth_version&quot;%3A&quot;1.0&quot;%2C&quot;oauth_consumer_key&quot;%3A&quot;REDACTED_EXAMPLE&quot;%2C&quot;oauth_signature_method&quot;%3A&quot;HMAC-SHA1&quot;%2C&quot;oauth_token&quot;%3A&quot;REDACTED_EXAMPLE&quot;%2C&quot;oauth_timestamp&quot;%3A&quot;1191242096&quot;}</span></span></code><br /></pre>
+<hr />
+<a name="Error_Handling"></a>
+<a name="Error_Handling_Error-Handling"></a>
+<h1 >Error Handling<a href="#Error_Handling_Error-Handling" class="wiki-anchor">&para;</a></h1>
+
+
+	<a name="Error_Handling_Result-Code"></a>
+<h2 >Result Code<a href="#Error_Handling_Result-Code" class="wiki-anchor">&para;</a></h2>
+
+
+	<p>Errors are returned using standard HTTP error code syntax. Any additional info is included in the body of the return call, JSON-formatted.</p>
+
+
+	<ul>
+	<li>A value of 2xx indicates that no errors occurred and the transaction was successful.</li>
+		<li>A value other than 2xx indicates a decline or an error.</li>
+	</ul>
+
+
+	<table>
+		<tr>
+			<th>code </th>
+			<th>message </th>
+			<th>description </th>
+		</tr>
+		<tr>
+			<td> 200 </td>
+			<td> OK </td>
+			<td> A request succeeded. </td>
+		</tr>
+		<tr>
+			<td> 201 </td>
+			<td> OK_CREATED </td>
+			<td> A request has been fulfilled and resulted in a new resource being created. </td>
+		</tr>
+		<tr>
+			<td> 204 </td>
+			<td> OK_NO_CONTENT </td>
+			<td> A request has successfully processed but does not need to return any data. </td>
+		</tr>
+		<tr>
+			<td> 400 </td>
+			<td> INVALID_URI </td>
+			<td> A request has been made to a malformed URI. </td>
+		</tr>
+		<tr>
+			<td> 400 </td>
+			<td> INVALID_REQUEST_BODY </td>
+			<td> A request has been made with a malformed JSON body. </td>
+		</tr>
+		<tr>
+			<td> 400 </td>
+			<td> PARAMETER_MISSING_OR_INVALID </td>
+			<td> One of the parameter specified is invalid or missing </td>
+		</tr>
+		<tr>
+			<td> 401 </td>
+			<td> BAD_OAUTH_REQUEST </td>
+			<td> Bad OAuth request (wrong consumer key, bad nonce, expired timestamp...). Error message should indicate which one and why. </td>
+		</tr>
+		<tr>
+			<td> 403 </td>
+			<td> PERMISSION_DENIED </td>
+			<td> The authorized user is not permitted to make the given request. </td>
+		</tr>
+		<tr>
+			<td> 404 </td>
+			<td> RESOURCE_NOT_FOUND </td>
+			<td> Resource you requested does not exist. </td>
+		</tr>
+		<tr>
+			<td> 405 </td>
+			<td> METHOD_NOT_ALLOWED </td>
+			<td> Request method not expected. </td>
+		</tr>
+		<tr>
+			<td> 415 </td>
+			<td> UNSUPPORTED_MEDIA_TYPE </td>
+			<td> The server is refusing to service the request because the entity of the request is in a format not supported by the requested resource for the requested method. </td>
+		</tr>
+		<tr>
+			<td> 422 </td>
+			<td> RESOURCE_UPDATE_NOT_ALLOWED </td>
+			<td> Your post/put request denied. (attempt to update an order status to unavailable value...) </td>
+		</tr>
+		<tr>
+			<td> 500 </td>
+			<td> INTERNAL_SERVER_ERROR </td>
+			<td> An unexpected error has occurred in the API. </td>
+		</tr>
+	</table>
+
+<hr />
+<a name="Order"></a>
+<a name="Order_Order"></a>
+<h1 >Order<a href="#Order_Order" class="wiki-anchor">&para;</a></h1>
+
+<hr />
+<a name="OrderResource"></a>
+<a name="OrderResource_Order-Resource-Representations"></a>
+<h1 >Order: Resource Representations<a href="#OrderResource_Order-Resource-Representations" class="wiki-anchor">&para;</a></h1>
+
+
+	<a name="OrderResource_Order"></a>
+<h2 >Order<a href="#OrderResource_Order" class="wiki-anchor">&para;</a></h2>
+
+
+	<a name="OrderResource_Resource"></a>
+<h3 >Resource<a href="#OrderResource_Resource" class="wiki-anchor">&para;</a></h3>
+
+
+	<table>
+		<tr>
+			<th>Property name </th>
+			<th>Value </th>
+			<th>Description </th>
+			<th>Note </th>
+		</tr>
+		<tr>
+			<td> order_id </td>
+			<td> String </td>
+			<td> Unique identifier for this order for internal use </td>
+			<td> </td>
+		</tr>
+		<tr>
+			<td> date_ordered </td>
+			<td> Timestamp </td>
+			<td> The time the order was created </td>
+			<td> </td>
+		</tr>
+		<tr>
+			<td> seller_name </td>
+			<td> String </td>
+			<td> The username of the seller in BL </td>
+			<td> </td>
+		</tr>
+		<tr>
+			<td> store_name </td>
+			<td> String </td>
+			<td> The store name displayed on BL store pages </td>
+			<td> </td>
+		</tr>
+		<tr>
+			<td> buyer_name </td>
+			<td> String </td>
+			<td> The username of the buyer in BL </td>
+			<td> </td>
+		</tr>
+		<tr>
+			<td> buyer_email </td>
+			<td> String </td>
+			<td> E-mail address of the buyer</td>
+			<td> </td>
+		</tr>
+		<tr>
+			<td> require_insurance </td>
+			<td> Boolean </td>
+			<td> Indicates whether the buyer requests insurance for this order </td>
+			<td> </td>
+		</tr>
+		<tr>
+			<td> status </td>
+			<td> String </td>
+			<td> The status of an order</td>
+			<td><a href="http://www.bricklink.com/help.asp?helpID=41&#38;q=order+status" class="external">Available status</a> </td>
+		</tr>
+		<tr>
+			<td> is_invoiced </td>
+			<td> Boolean </td>
+			<td> Indicates whether the order invoiced </td>
+			<td> </td>
+		</tr>
+		<tr>
+			<td> remarks </td>
+			<td> String </td>
+			<td> User remarks for this order </td>
+			<td> </td>
+		</tr>
+		<tr>
+			<td> total_count </td>
+			<td> Integer </td>
+			<td> The total number of items included in this order </td>
+			<td> </td>
+		</tr>
+		<tr>
+			<td> unique_count </td>
+			<td> Integer </td>
+			<td> The unique number of items included in this order </td>
+			<td> </td>
+		</tr>
+		<tr>
+			<td> payment </td>
+			<td> Object </td>
+			<td> Information related to the payment of this order  </td>
+			<td> </td>
+		</tr>
+		<tr>
+			<td> payment.method</td>
+			<td> String </td>
+			<td> The payment method for this order </td>
+			<td> </td>
+		</tr>
+		<tr>
+			<td> payment.currency_code </td>
+			<td> String </td>
+			<td> Currency code of the payment </td>
+			<td> <a href="http://en.wikipedia.org/wiki/ISO_4217" class="external">ISO 4217</a></td>
+		</tr>
+		<tr>
+			<td> payment.date_paid </td>
+			<td> Timestamp </td>
+			<td> The time the buyer paid </td>
+			<td> </td>
+		</tr>
+		<tr>
+			<td> payment.status </td>
+			<td> String </td>
+			<td> Payment status </td>
+			<td> </td>
+		</tr>
+		<tr>
+			<td> shipping </td>
+			<td> Object </td>
+			<td> Information related to the shipping </td>
+			<td> </td>
+		</tr>
+		<tr>
+			<td> shipping.method </td>
+			<td> String </td>
+			<td> Shipping method the buyer selected </td>
+			<td> </td>
+		</tr>
+		<tr>
+			<td> shipping.tracking_no </td>
+			<td> String </td>
+			<td> Tracking numbers for the shipping </td>
+			<td> </td>
+		</tr>
+		<tr>
+			<td> shipping.tracking_link </td>
+			<td> String </td>
+			<td> URL for tracking the shipping </td>
+			<td> API-only filed. It is not shown on the BrickLink pages. </td>
+		</tr>
+		<tr>
+			<td> shipping.date_shipped </td>
+			<td> Timestamp </td>
+			<td> Shipping date </td>
+			<td> API-only filed. It is not shown on the BrickLink pages. </td>
+		</tr>
+		<tr>
+			<td> shipping.address </td>
+			<td> Object </td>
+			<td> The object representation of the shipping address </td>
+			<td> <a href="/redmine/boards/1/topics/4" class="message">API - Name data normalization </a> </td>
+		</tr>
+		<tr>
+			<td> shipping.address.name </td>
+			<td> Object </td>
+			<td> An object representation of a person's name </td>
+			<td> </td>
+		</tr>
+		<tr>
+			<td> shipping.address.name.full </td>
+			<td> String </td>
+			<td> The full name of this person, including middle names, suffixes, etc. </td>
+			<td> </td>
+		</tr>
+		<tr>
+			<td> <del>shipping.address.name.family</del> </td>
+			<td> <del>String</del> </td>
+			<td> <del>The family name (last name) of this person</del> </td>
+			<td> To be provided </td>
+		</tr>
+		<tr>
+			<td> <del>shipping.address.name.given</del> </td>
+			<td> <del>String</del> </td>
+			<td> <del>The given name (first name) of this person</del> </td>
+			<td> To be provided </td>
+		</tr>
+		<tr>
+			<td> <del>shipping.address.name.middle</del> </td>
+			<td> <del>String</del> </td>
+			<td> <del>The middle name of this person</del> </td>
+			<td> To be provided </td>
+		</tr>
+		<tr>
+			<td> shipping.address.full </td>
+			<td> String </td>
+			<td> The full address in not-well-formatted  </td>
+			<td>  </td>
+		</tr>
+		<tr>
+			<td> <del>shipping.address.address1</del> </td>
+			<td> <del>String</del> </td>
+			<td> <del>The first line of the address</del> </td>
+			<td> To be provided </td>
+		</tr>
+		<tr>
+			<td> <del>shipping.address.address2</del> </td>
+			<td> <del>String</del> </td>
+			<td> <del>The second line of the address</del> </td>
+			<td> To be provided </td>
+		</tr>
+		<tr>
+			<td> <del>shipping.address.address3</del> </td>
+			<td> <del>String</del> </td>
+			<td> <del>The third line of the address</del> </td>
+			<td> To be provided </td>
+		</tr>
+		<tr>
+			<td> shipping.address.country_code </td>
+			<td> String </td>
+			<td> The country code </td>
+			<td><a href="http://en.wikipedia.org/wiki/ISO_3166-1_alpha-2" class="external">ISO 3166-1 alpha-2</a></td>
+		</tr>
+		<tr>
+			<td> <del>shipping.address.city</del> </td>
+			<td> <del>String</del> </td>
+			<td> <del>The city</del>  </td>
+			<td> To be provided </td>
+		</tr>
+		<tr>
+			<td> <del>shipping.address.state</del> </td>
+			<td> <del>String</del> </td>
+			<td> <del>The state</del>  </td>
+			<td> To be provided </td>
+		</tr>
+		<tr>
+			<td> <del>shipping.address.postal_code</del> </td>
+			<td> <del>String</del> </td>
+			<td> <del>The postal code</del> </td>
+			<td> To be provided </td>
+		</tr>
+		<tr>
+			<td> cost </td>
+			<td> Object </td>
+			<td> Cost information for this order </td>
+			<td> </td>
+		</tr>
+		<tr>
+			<td> cost.currency_code </td>
+			<td> String </td>
+			<td> The currency code of the transaction </td>
+			<td> <a href="http://en.wikipedia.org/wiki/ISO_4217" class="external">ISO 4217</a></td>
+		</tr>
+		<tr>
+			<td> cost.disp_currency_code </td>
+			<td> String </td>
+			<td> The display currency code of the user  </td>
+			<td> <a href="http://en.wikipedia.org/wiki/ISO_4217" class="external">ISO 4217</a></td>
+		</tr>
+		<tr>
+			<td> cost.subtotal </td>
+			<td> Fixed Point Number </td>
+			<td> The total price for the order exclusive of shipping and other costs <br />(This must equal the sum of all the items)</td>
+			<td></td>
+		</tr>
+		<tr>
+			<td> cost.disp_subtotal </td>
+			<td> Fixed Point Number </td>
+			<td> The subtotal price in display currency of the user </td>
+			<td></td>
+		</tr>
+		<tr>
+			<td> cost.grandtotal </td>
+			<td> Fixed Point Number </td>
+			<td> The total price for the order inclusive of tax, shipping and other costs</td>
+			<td></td>
+		</tr>
+		<tr>
+			<td> cost.disp_grandtotal </td>
+			<td> Fixed Point Number </td>
+			<td> The grand total price in display currency of the user </td>
+			<td></td>
+		</tr>
+		<tr>
+			<td> cost.etc1 </td>
+			<td> Fixed Point Number </td>
+			<td> Extra charge for this order (tax, packing, etc.) </td>
+			<td> </td>
+		</tr>
+		<tr>
+			<td> cost.etc2 </td>
+			<td> Fixed Point Number </td>
+			<td> Extra charge for this order (tax, packing, etc.) </td>
+			<td> </td>
+		</tr>
+		<tr>
+			<td> cost.insurance </td>
+			<td> Fixed Point Number </td>
+			<td> Insurance cost </td>
+			<td> </td>
+		</tr>
+		<tr>
+			<td> cost.shipping </td>
+			<td> Fixed Point Number </td>
+			<td> Shipping cost </td>
+			<td> </td>
+		</tr>
+		<tr>
+			<td> cost.credit </td>
+			<td> Fixed Point Number </td>
+			<td> Credit applied to this order </td>
+			<td> </td>
+		</tr>
+		<tr>
+			<td> cost.coupon </td>
+			<td> Fixed Point Number </td>
+			<td> Amount of coupon discount</td>
+			<td> </td>
+		</tr>
+	</table>
+
+
+
+
+	<a name="OrderResource_Example"></a>
+<h3 >Example<a href="#OrderResource_Example" class="wiki-anchor">&para;</a></h3>
+
+
+<pre><code class="json syntaxhl"><span class="CodeRay">{
+    <span class="key"><span class="delimiter">&quot;</span><span class="content">order_id</span><span class="delimiter">&quot;</span></span>:<span class="integer">3986441</span>,
+    <span class="key"><span class="delimiter">&quot;</span><span class="content">date_ordered</span><span class="delimiter">&quot;</span></span>:<span class="string"><span class="delimiter">&quot;</span><span class="content">2013-12-17T07:00:15.087Z</span><span class="delimiter">&quot;</span></span>,
+    <span class="key"><span class="delimiter">&quot;</span><span class="content">seller_name</span><span class="delimiter">&quot;</span></span>:<span class="string"><span class="delimiter">&quot;</span><span class="content">sklee</span><span class="delimiter">&quot;</span></span>,
+    <span class="key"><span class="delimiter">&quot;</span><span class="content">store_name</span><span class="delimiter">&quot;</span></span>:<span class="string"><span class="delimiter">&quot;</span><span class="content">skleestore</span><span class="delimiter">&quot;</span></span>,
+    <span class="key"><span class="delimiter">&quot;</span><span class="content">buyer_name</span><span class="delimiter">&quot;</span></span>:<span class="string"><span class="delimiter">&quot;</span><span class="content">covariance1</span><span class="delimiter">&quot;</span></span>,
+    <span class="key"><span class="delimiter">&quot;</span><span class="content">buyer_email</span><span class="delimiter">&quot;</span></span>:<span class="string"><span class="delimiter">&quot;</span><span class="content">skleew@gmail.com</span><span class="delimiter">&quot;</span></span>,
+    <span class="key"><span class="delimiter">&quot;</span><span class="content">require_insurance</span><span class="delimiter">&quot;</span></span>:<span class="value">true</span>,
+    <span class="key"><span class="delimiter">&quot;</span><span class="content">status</span><span class="delimiter">&quot;</span></span>:<span class="string"><span class="delimiter">&quot;</span><span class="content">PENDING</span><span class="delimiter">&quot;</span></span>,
+    <span class="key"><span class="delimiter">&quot;</span><span class="content">is_invoiced</span><span class="delimiter">&quot;</span></span>:<span class="value">false</span>,
+    <span class="key"><span class="delimiter">&quot;</span><span class="content">total_count</span><span class="delimiter">&quot;</span></span>:<span class="integer">10</span>,
+    <span class="key"><span class="delimiter">&quot;</span><span class="content">unique_count</span><span class="delimiter">&quot;</span></span>:<span class="integer">1</span>,
+    <span class="key"><span class="delimiter">&quot;</span><span class="content">payment</span><span class="delimiter">&quot;</span></span>: {
+        <span class="key"><span class="delimiter">&quot;</span><span class="content">method</span><span class="delimiter">&quot;</span></span>:<span class="string"><span class="delimiter">&quot;</span><span class="content">PayPal.com</span><span class="delimiter">&quot;</span></span>,
+        <span class="key"><span class="delimiter">&quot;</span><span class="content">currency_code</span><span class="delimiter">&quot;</span></span>:<span class="string"><span class="delimiter">&quot;</span><span class="content">USD</span><span class="delimiter">&quot;</span></span>,
+        <span class="key"><span class="delimiter">&quot;</span><span class="content">date_paid</span><span class="delimiter">&quot;</span></span>:<span class="string"><span class="delimiter">&quot;</span><span class="content">2013-12-17T09:20:02.000Z</span><span class="delimiter">&quot;</span></span>,
+        <span class="key"><span class="delimiter">&quot;</span><span class="content">status</span><span class="delimiter">&quot;</span></span>:<span class="string"><span class="delimiter">&quot;</span><span class="content">Sent</span><span class="delimiter">&quot;</span></span> 
+    },
+    <span class="key"><span class="delimiter">&quot;</span><span class="content">shipping</span><span class="delimiter">&quot;</span></span>: {
+        <span class="key"><span class="delimiter">&quot;</span><span class="content">address</span><span class="delimiter">&quot;</span></span>: {
+            <span class="key"><span class="delimiter">&quot;</span><span class="content">name</span><span class="delimiter">&quot;</span></span>: {
+                <span class="key"><span class="delimiter">&quot;</span><span class="content">full</span><span class="delimiter">&quot;</span></span>:<span class="string"><span class="delimiter">&quot;</span><span class="content">Seulki Lee</span><span class="delimiter">&quot;</span></span> 
+            },
+            <span class="key"><span class="delimiter">&quot;</span><span class="content">full</span><span class="delimiter">&quot;</span></span>:<span class="string"><span class="delimiter">&quot;</span><span class="content">Geumho-dong 2-ga, Seongdong-gu</span><span class="delimiter">&quot;</span></span>,
+            <span class="key"><span class="delimiter">&quot;</span><span class="content">country_code</span><span class="delimiter">&quot;</span></span>:<span class="string"><span class="delimiter">&quot;</span><span class="content">KR</span><span class="delimiter">&quot;</span></span> 
+        },
+        <span class="key"><span class="delimiter">&quot;</span><span class="content">date_shipped</span><span class="delimiter">&quot;</span></span>:<span class="string"><span class="delimiter">&quot;</span><span class="content">2013-12-17T03:00:15.087Z</span><span class="delimiter">&quot;</span></span> 
+    },
+    <span class="key"><span class="delimiter">&quot;</span><span class="content">cost</span><span class="delimiter">&quot;</span></span>: {
+        <span class="key"><span class="delimiter">&quot;</span><span class="content">currency_code</span><span class="delimiter">&quot;</span></span>:<span class="string"><span class="delimiter">&quot;</span><span class="content">USD</span><span class="delimiter">&quot;</span></span>,
+        <span class="key"><span class="delimiter">&quot;</span><span class="content">subtotal</span><span class="delimiter">&quot;</span></span>:<span class="string"><span class="delimiter">&quot;</span><span class="content">139.9900</span><span class="delimiter">&quot;</span></span>,
+        <span class="key"><span class="delimiter">&quot;</span><span class="content">grand_total</span><span class="delimiter">&quot;</span></span>:<span class="string"><span class="delimiter">&quot;</span><span class="content">157.8000</span><span class="delimiter">&quot;</span></span>,
+        <span class="key"><span class="delimiter">&quot;</span><span class="content">disp_currency_code</span><span class="delimiter">&quot;</span></span>:<span class="string"><span class="delimiter">&quot;</span><span class="content">USD</span><span class="delimiter">&quot;</span></span>,
+        <span class="key"><span class="delimiter">&quot;</span><span class="content">disp_subtotal</span><span class="delimiter">&quot;</span></span>:<span class="string"><span class="delimiter">&quot;</span><span class="content">139.9900</span><span class="delimiter">&quot;</span></span>,
+        <span class="key"><span class="delimiter">&quot;</span><span class="content">disp_grand_total</span><span class="delimiter">&quot;</span></span>:<span class="string"><span class="delimiter">&quot;</span><span class="content">157.8000</span><span class="delimiter">&quot;</span></span>,
+        <span class="key"><span class="delimiter">&quot;</span><span class="content">etc1</span><span class="delimiter">&quot;</span></span>:<span class="string"><span class="delimiter">&quot;</span><span class="content">0.0000</span><span class="delimiter">&quot;</span></span>,
+        <span class="key"><span class="delimiter">&quot;</span><span class="content">etc2</span><span class="delimiter">&quot;</span></span>:<span class="string"><span class="delimiter">&quot;</span><span class="content">0.0000</span><span class="delimiter">&quot;</span></span>,
+        <span class="key"><span class="delimiter">&quot;</span><span class="content">insurance</span><span class="delimiter">&quot;</span></span>:<span class="string"><span class="delimiter">&quot;</span><span class="content">3.0500</span><span class="delimiter">&quot;</span></span>,
+        <span class="key"><span class="delimiter">&quot;</span><span class="content">shipping</span><span class="delimiter">&quot;</span></span>:<span class="string"><span class="delimiter">&quot;</span><span class="content">14.7600</span><span class="delimiter">&quot;</span></span>,
+        <span class="key"><span class="delimiter">&quot;</span><span class="content">credit</span><span class="delimiter">&quot;</span></span>:<span class="string"><span class="delimiter">&quot;</span><span class="content">0.0000</span><span class="delimiter">&quot;</span></span>,
+        <span class="key"><span class="delimiter">&quot;</span><span class="content">coupon</span><span class="delimiter">&quot;</span></span>:<span class="string"><span class="delimiter">&quot;</span><span class="content">0.0000</span><span class="delimiter">&quot;</span></span> 
+    }
+}</span></code></pre>
+
+<hr />
+<a name="OrderMethod"></a>
+<a name="OrderMethod_OrderMethod"></a>
+<h1 >Order Method<a href="#OrderMethod_OrderMethod" class="wiki-anchor">&para;</a></h1>
+
+
+<hr />
+	<a name="OrderMethod_Get-Orders"></a>
+<h1 >Get Orders<a href="#OrderMethod_Get-Orders" class="wiki-anchor">&para;</a></h1>
+
+
+	<p>This method retrieves a list of orders you received or placed.</p>
+
+
+	<a name="OrderMethod_Request"></a>
+<h2 >Request<a href="#OrderMethod_Request" class="wiki-anchor">&para;</a></h2>
+
+
+	<table>
+		<tr>
+			<th>Method </th>
+			<th>URI </th>
+		</tr>
+		<tr>
+			<td> GET </td>
+			<td> /orders </td>
+		</tr>
+	</table>
+
+
+
+
+	<a name="OrderMethod_-Parameters"></a>
+<h3 >* Parameters<a href="#OrderMethod_-Parameters" class="wiki-anchor">&para;</a></h3>
+
+
+	<table>
+		<tr>
+			<th>Parameter Name </th>
+			<th>Value </th>
+			<th>Optional </th>
+			<th>Description </th>
+		</tr>
+		<tr>
+			<td> direction </td>
+			<td> String </td>
+			<td> Y </td>
+			<td> The direction of the order to get. Acceptable values are:<br />- "out": Gets placed orders.<br />- "in": Gets received orders. (default) </td>
+		</tr>
+		<tr>
+			<td> status </td>
+			<td> String </td>
+			<td> Y </td>
+			<td> The status of the order to include or exclude. <br />- If you don't specify this value, this method retrieves orders in any status.<br />- You can pass a comma-separated string to specify multiple status to include/exclude.<br />- You can add a minus(-) sign to specify a status to exclude </td>
+		</tr>
+		<tr>
+			<td> filed </td>
+			<td> Boolean </td>
+			<td> Y </td>
+			<td> Indicates whether the result retries filed or un-filed orders. Acceptable values are:<br />- "true" <br />- "false": (default) </td>
+		</tr>
+	</table>
+
+
+
+
+	<a name="OrderMethod_-Request-body"></a>
+<h3 >* Request body<a href="#OrderMethod_-Request-body" class="wiki-anchor">&para;</a></h3>
+
+
+	<p>Do not supply a request body with this method.<br />&nbsp;</p>
+
+
+	<a name="OrderMethod_Response"></a>
+<h2 >Response<a href="#OrderMethod_Response" class="wiki-anchor">&para;</a></h2>
+
+
+	<p>If successful, this method returns a list of the the summary of an <a href="#OrderResource_Order" class="wiki-page">order resource</a> as "data" in the response body.<br />Each entry in the list includes followings:<br /> - order_id<br /> - date_ordered<br /> - seller_name<br /> - store_name<br /> - buyer_name<br /> - total_count<br /> - unique_count<br /> - status<br /> - payment.payment_method<br /> - payment.status<br /> - payment.date_paid<br /> - payment.currency_code<br /> - cost.subtotal<br /> - cost.grandtotal<br /> - cost.currency_code<br />To retrieve additional properties, see the <a href="#Get-Order" class="wiki-page">Get Order</a>.</p>
+
+
+	<a name="OrderMethod_Example"></a>
+<h2 >Example<a href="#OrderMethod_Example" class="wiki-anchor">&para;</a></h2>
+
+
+	<ul>
+	<li>GET /orders
+	<ul>
+	<li>Retrieves a list of received orders</li>
+	</ul>
+	</li>
+		<li>GET /orders?direction=out
+	<ul>
+	<li>Retrieves a list of placed orders</li>
+	</ul>
+	</li>
+		<li>GET /orders?status=pending,completed
+	<ul>
+	<li>Retrieves PENDING or COMPLETED received orders</li>
+	</ul>
+	</li>
+		<li>GET /orders?status=-purged
+	<ul>
+	<li>Retrieves a list of received orders not in PURGED status</li>
+	</ul>
+	</li>
+		<li>GET /orders?filed=true&#38;status=completed
+	<ul>
+	<li>Retrieves a list of received and filed orders in COMPETED status</li>
+	</ul></li>
+	</ul>
+
+<hr />
+	<a name="OrderMethod_Get-Order"></a>
+<h1 >Get Order<a href="#OrderMethod_Get-Order" class="wiki-anchor">&para;</a></h1>
+
+
+	<p>This method retrieves the details of a specific order.</p>
+
+
+	<a name="OrderMethod_Request-2"></a>
+<h2 >Request<a href="#OrderMethod_Request-2" class="wiki-anchor">&para;</a></h2>
+
+
+	<table>
+		<tr>
+			<th>Method </th>
+			<th>URI </th>
+		</tr>
+		<tr>
+			<td> GET </td>
+			<td> /orders/{order_id} </td>
+		</tr>
+	</table>
+
+
+
+
+	<a name="OrderMethod_-Parameters-2"></a>
+<h3 >* Parameters<a href="#OrderMethod_-Parameters-2" class="wiki-anchor">&para;</a></h3>
+
+
+	<table>
+		<tr>
+			<th>Parameter Name </th>
+			<th>Value </th>
+			<th>Optional </th>
+			<th>Description </th>
+		</tr>
+		<tr>
+			<td> order_id </td>
+			<td> Integer </td>
+			<td> N </td>
+			<td> The ID of the order to get </td>
+		</tr>
+	</table>
+
+
+
+
+	<a name="OrderMethod_-Request-body-2"></a>
+<h3 >* Request body<a href="#OrderMethod_-Request-body-2" class="wiki-anchor">&para;</a></h3>
+
+
+	<p>Do not supply a request body with this method.<br />&nbsp;</p>
+
+
+	<a name="OrderMethod_Response-2"></a>
+<h2 >Response<a href="#OrderMethod_Response-2" class="wiki-anchor">&para;</a></h2>
+
+
+	<p>If successful, this method returns an <a href="#OrderResource_Order" class="wiki-page">order resource</a> as "data" in the response body.</p>
+
+
+	<a name="OrderMethod_Example-2"></a>
+<h2 >Example<a href="#OrderMethod_Example-2" class="wiki-anchor">&para;</a></h2>
+
+
+	<ul>
+	<li>GET /orders/1234
+	<ul>
+	<li>Retrieves order #1234</li>
+	</ul></li>
+	</ul>
+
+<hr />
+
+
+	<a name="OrderMethod_Get-Order-Items"></a>
+<h1 >Get Order Items<a href="#OrderMethod_Get-Order-Items" class="wiki-anchor">&para;</a></h1>
+
+
+	<p>This method retrieves a list of items for the specified order.</p>
+
+
+	<a name="OrderMethod_Request-3"></a>
+<h2 >Request<a href="#OrderMethod_Request-3" class="wiki-anchor">&para;</a></h2>
+
+
+	<table>
+		<tr>
+			<th>Method </th>
+			<th>URI </th>
+		</tr>
+		<tr>
+			<td> GET </td>
+			<td> /orders/{order_id}/items </td>
+		</tr>
+	</table>
+
+
+
+
+	<a name="OrderMethod_-Parameters-3"></a>
+<h3 >* Parameters<a href="#OrderMethod_-Parameters-3" class="wiki-anchor">&para;</a></h3>
+
+
+	<table>
+		<tr>
+			<th>Parameter Name </th>
+			<th>Value </th>
+			<th>Optional </th>
+			<th>Description </th>
+		</tr>
+		<tr>
+			<td> order_id </td>
+			<td> Integer </td>
+			<td> N </td>
+			<td> The ID of the order </td>
+		</tr>
+	</table>
+
+
+
+
+	<a name="OrderMethod_-Request-body-3"></a>
+<h3 >* Request body<a href="#OrderMethod_-Request-body-3" class="wiki-anchor">&para;</a></h3>
+
+
+	<p>Do not supply a request body with this method.<br />&nbsp;</p>
+
+
+	<a name="OrderMethod_Response-3"></a>
+<h2 >Response<a href="#OrderMethod_Response-3" class="wiki-anchor">&para;</a></h2>
+
+
+	<p>If successful, this method returns a list of <a href="#OrderResource_Order-Item" class="wiki-page">item</a>s batch list as "data" in the response body. An inner list indicates that items included in one batch of the order (<a href="http://www.bricklink.com/help.asp?helpID=62" class="external">order item batch</a>).</p>
+
+
+	<a name="OrderMethod_Example-3"></a>
+<h2 >Example<a href="#OrderMethod_Example-3" class="wiki-anchor">&para;</a></h2>
+
+
+	<ul>
+	<li>GET /orders/1234/items
+	<ul>
+	<li>Retrieves a list of items for order #1234</li>
+	</ul></li>
+	</ul>
+
+
+<hr />
+
+
+	<a name="OrderMethod_Get-Order-Messages"></a>
+<h1 >Get Order Messages<a href="#OrderMethod_Get-Order-Messages" class="wiki-anchor">&para;</a></h1>
+
+
+	<p>This method retrieves a list of messages for the specified order.</p>
+
+
+	<a name="OrderMethod_Request-4"></a>
+<h2 >Request<a href="#OrderMethod_Request-4" class="wiki-anchor">&para;</a></h2>
+
+
+	<table>
+		<tr>
+			<th>Method </th>
+			<th>URI </th>
+		</tr>
+		<tr>
+			<td> GET </td>
+			<td> /orders/{order_id}/messages </td>
+		</tr>
+	</table>
+
+
+
+
+	<a name="OrderMethod_-Parameters-4"></a>
+<h3 >* Parameters<a href="#OrderMethod_-Parameters-4" class="wiki-anchor">&para;</a></h3>
+
+
+	<table>
+		<tr>
+			<th>Parameter Name </th>
+			<th>Value </th>
+			<th>Optional </th>
+			<th>Description </th>
+		</tr>
+		<tr>
+			<td> order_id </td>
+			<td> Integer </td>
+			<td> N </td>
+			<td> The ID of the order </td>
+		</tr>
+	</table>
+
+
+
+
+	<a name="OrderMethod_-Request-body-4"></a>
+<h3 >* Request body<a href="#OrderMethod_-Request-body-4" class="wiki-anchor">&para;</a></h3>
+
+
+	<p>Do not supply a request body with this method.<br />&nbsp;</p>
+
+
+	<a name="OrderMethod_Response-4"></a>
+<h2 >Response<a href="#OrderMethod_Response-4" class="wiki-anchor">&para;</a></h2>
+
+
+	<p>If successful, this method returns a list of <a href="#OrderResource_Order-Message" class="wiki-page">order message resource</a> as "data" in the response body.</p>
+
+
+	<a name="OrderMethod_Example-4"></a>
+<h2 >Example<a href="#OrderMethod_Example-4" class="wiki-anchor">&para;</a></h2>
+
+
+	<ul>
+	<li>GET /orders/1234/messages
+	<ul>
+	<li>Retrieves a list of messages for order #1234</li>
+	</ul></li>
+	</ul>
+
+
+<hr />
+
+
+	<a name="OrderMethod_Get-Order-Feedback"></a>
+<h1 >Get Order Feedback<a href="#OrderMethod_Get-Order-Feedback" class="wiki-anchor">&para;</a></h1>
+
+
+	<p>This method retrieves a list of feedback for the specified order.</p>
+
+
+	<a name="OrderMethod_Request-5"></a>
+<h2 >Request<a href="#OrderMethod_Request-5" class="wiki-anchor">&para;</a></h2>
+
+
+	<table>
+		<tr>
+			<th>Method </th>
+			<th>URI </th>
+		</tr>
+		<tr>
+			<td> GET </td>
+			<td> /orders/{order_id}/feedback </td>
+		</tr>
+	</table>
+
+
+
+
+	<a name="OrderMethod_-Parameters-5"></a>
+<h3 >* Parameters<a href="#OrderMethod_-Parameters-5" class="wiki-anchor">&para;</a></h3>
+
+
+	<table>
+		<tr>
+			<th>Parameter Name </th>
+			<th>Value </th>
+			<th>Optional </th>
+			<th>Description </th>
+		</tr>
+		<tr>
+			<td> order_id </td>
+			<td> Integer </td>
+			<td> N </td>
+			<td> The ID of the order </td>
+		</tr>
+	</table>
+
+
+
+
+	<a name="OrderMethod_-Request-body-5"></a>
+<h3 >* Request body<a href="#OrderMethod_-Request-body-5" class="wiki-anchor">&para;</a></h3>
+
+
+	<p>Do not supply a request body with this method.<br />&nbsp;</p>
+
+
+	<a name="OrderMethod_Response-5"></a>
+<h2 >Response<a href="#OrderMethod_Response-5" class="wiki-anchor">&para;</a></h2>
+
+
+	<p>If successful, this method returns a list of <a href="#FeedbackResource_Feedback" class="wiki-page">feedback resource</a> as "data" in the response body.</p>
+
+
+	<a name="OrderMethod_Example-5"></a>
+<h2 >Example<a href="#OrderMethod_Example-5" class="wiki-anchor">&para;</a></h2>
+
+
+	<ul>
+	<li>GET /orders/1234/feedback
+	<ul>
+	<li>Retrieves a list of feedback for order #1234</li>
+	</ul></li>
+	</ul>
+
+
+<hr />
+
+
+	<a name="OrderMethod_Update-Order"></a>
+<h1 >Update Order<a href="#OrderMethod_Update-Order" class="wiki-anchor">&para;</a></h1>
+
+
+	<p>This method updates properties of a specific order.</p>
+
+
+	<a name="OrderMethod_Request-6"></a>
+<h2 >Request<a href="#OrderMethod_Request-6" class="wiki-anchor">&para;</a></h2>
+
+
+	<table>
+		<tr>
+			<th>Method </th>
+			<th>URI </th>
+		</tr>
+		<tr>
+			<td> PUT </td>
+			<td> /orders/{order_id} </td>
+		</tr>
+	</table>
+
+
+
+
+	<a name="OrderMethod_-Parameters-6"></a>
+<h3 >* Parameters<a href="#OrderMethod_-Parameters-6" class="wiki-anchor">&para;</a></h3>
+
+
+	<table>
+		<tr>
+			<th>Parameter Name </th>
+			<th>Value </th>
+			<th>Optional </th>
+			<th>Description </th>
+		</tr>
+		<tr>
+			<td> order_id </td>
+			<td> Integer </td>
+			<td> N</td>
+			<td> The ID of the order to update </td>
+		</tr>
+	</table>
+
+
+
+
+	<a name="OrderMethod_-Request-body-6"></a>
+<h3 >* Request body<a href="#OrderMethod_-Request-body-6" class="wiki-anchor">&para;</a></h3>
+
+
+In the request body, supply an <a href="#OrderResource_Order" class="wiki-page">order resource</a>. The order resource object can include:
+	<ul>
+	<li>cost.credit</li>
+		<li>cost.insurance</li>
+		<li>cost.etc1</li>
+		<li>cost.etc2</li>
+		<li>cost.shipping</li>
+		<li>shipping.date_shipped</li>
+		<li>shipping.tracking_no</li>
+		<li>shipping.tracking_link</li>
+	</ul>
+
+
+	<p>Any attempt to update other fields that are not listed above would be ignored.</p>
+
+
+<pre><code class="json syntaxhl"><span class="CodeRay">{
+    <span class="key"><span class="delimiter">&quot;</span><span class="content">shipping</span><span class="delimiter">&quot;</span></span>: {
+        <span class="key"><span class="delimiter">&quot;</span><span class="content">date_shipped</span><span class="delimiter">&quot;</span></span>: <span class="string"><span class="delimiter">&quot;</span><span class="content">Timestamp</span><span class="delimiter">&quot;</span></span>,
+        <span class="key"><span class="delimiter">&quot;</span><span class="content">tracking_no</span><span class="delimiter">&quot;</span></span>: <span class="string"><span class="delimiter">&quot;</span><span class="content">String</span><span class="delimiter">&quot;</span></span>,
+        <span class="key"><span class="delimiter">&quot;</span><span class="content">tracking_link</span><span class="delimiter">&quot;</span></span>: <span class="string"><span class="delimiter">&quot;</span><span class="content">String</span><span class="delimiter">&quot;</span></span>,
+    },
+    <span class="key"><span class="delimiter">&quot;</span><span class="content">cost</span><span class="delimiter">&quot;</span></span>: {
+        <span class="key"><span class="delimiter">&quot;</span><span class="content">shipping</span><span class="delimiter">&quot;</span></span>: <span class="string"><span class="delimiter">&quot;</span><span class="content">String</span><span class="delimiter">&quot;</span></span>,
+        <span class="key"><span class="delimiter">&quot;</span><span class="content">insurance</span><span class="delimiter">&quot;</span></span>: <span class="string"><span class="delimiter">&quot;</span><span class="content">String</span><span class="delimiter">&quot;</span></span>,
+        <span class="key"><span class="delimiter">&quot;</span><span class="content">credit</span><span class="delimiter">&quot;</span></span>: <span class="string"><span class="delimiter">&quot;</span><span class="content">String</span><span class="delimiter">&quot;</span></span>,
+        <span class="key"><span class="delimiter">&quot;</span><span class="content">etc1</span><span class="delimiter">&quot;</span></span>: <span class="string"><span class="delimiter">&quot;</span><span class="content">String</span><span class="delimiter">&quot;</span></span>,
+        <span class="key"><span class="delimiter">&quot;</span><span class="content">etc2</span><span class="delimiter">&quot;</span></span>: <span class="string"><span class="delimiter">&quot;</span><span class="content">String</span><span class="delimiter">&quot;</span></span> 
+    }
+}
+</span></code></pre>
+
+	<p>&nbsp;</p>
+
+
+	<a name="OrderMethod_Response-6"></a>
+<h2 >Response<a href="#OrderMethod_Response-6" class="wiki-anchor">&para;</a></h2>
+
+
+	<p>If successful, this method returns an <a href="#OrderResource_Order" class="wiki-page">order resource</a> as data in the response body.</p>
+
+
+	<a name="OrderMethod_Example-6"></a>
+<h2 >Example<a href="#OrderMethod_Example-6" class="wiki-anchor">&para;</a></h2>
+
+
+	<ul>
+	<li>PUT /orders/1234
+	<ul>
+	<li>Updates order #1234</li>
+	</ul></li>
+	</ul>
+
+
+<hr />
+
+
+	<a name="OrderMethod_Update-Order-Status"></a>
+<h1 >Update Order Status<a href="#OrderMethod_Update-Order-Status" class="wiki-anchor">&para;</a></h1>
+
+
+	<p>This method updates the status of a specific order.</p>
+
+
+	<a name="OrderMethod_Request-7"></a>
+<h2 >Request<a href="#OrderMethod_Request-7" class="wiki-anchor">&para;</a></h2>
+
+
+	<table>
+		<tr>
+			<th>Method </th>
+			<th>URI </th>
+		</tr>
+		<tr>
+			<td> PUT </td>
+			<td> /orders/{order_id}/status </td>
+		</tr>
+	</table>
+
+
+
+
+	<a name="OrderMethod_-Parameters-7"></a>
+<h3 >* Parameters<a href="#OrderMethod_-Parameters-7" class="wiki-anchor">&para;</a></h3>
+
+
+	<table>
+		<tr>
+			<th>Parameter Name </th>
+			<th>Value </th>
+			<th>Optional </th>
+			<th>Description </th>
+		</tr>
+		<tr>
+			<td> order_id </td>
+			<td> Integer </td>
+			<td> N</td>
+			<td> The ID of the order to update status </td>
+		</tr>
+	</table>
+
+
+
+
+	<a name="OrderMethod_-Request-body-7"></a>
+<h3 >* Request body<a href="#OrderMethod_-Request-body-7" class="wiki-anchor">&para;</a></h3>
+
+
+	<p>In the request body, supply a patch object with the following structure:</p>
+
+
+	<table>
+		<tr>
+			<th>Property Name </th>
+			<th>Value </th>
+			<th>Description </th>
+			<th>Notes </th>
+		</tr>
+		<tr>
+			<td> field </td>
+			<td> String </td>
+			<td> The field name of the resource to be updated </td>
+			<td> Must be "status" </td>
+		</tr>
+		<tr>
+			<td> value </td>
+			<td> String </td>
+			<td> The new status value </td>
+			<td> <a href="http://www.bricklink.com/help.asp?helpID=41&#38;q=order+status" class="external">Available status</a> </td>
+		</tr>
+	</table>
+
+
+
+
+<pre><code class="json syntaxhl"><span class="CodeRay">{
+    <span class="key"><span class="delimiter">&quot;</span><span class="content">field</span><span class="delimiter">&quot;</span></span> : <span class="string"><span class="delimiter">&quot;</span><span class="content">status</span><span class="delimiter">&quot;</span></span>,
+    <span class="key"><span class="delimiter">&quot;</span><span class="content">value</span><span class="delimiter">&quot;</span></span> : <span class="string"><span class="delimiter">&quot;</span><span class="content">PENDING</span><span class="delimiter">&quot;</span></span> 
+}</span></code></pre>
+
+	<p>&nbsp;</p>
+
+
+	<a name="OrderMethod_Response-7"></a>
+<h2 >Response<a href="#OrderMethod_Response-7" class="wiki-anchor">&para;</a></h2>
+
+
+	<p>If successful, this method returns an empty "data".</p>
+
+
+	<a name="OrderMethod_Example-7"></a>
+<h2 >Example<a href="#OrderMethod_Example-7" class="wiki-anchor">&para;</a></h2>
+
+
+	<ul>
+	<li>PUT /orders/1234/status
+	<ul>
+	<li>Updates status of order #1234</li>
+	</ul></li>
+	</ul>
+	
+<hr />
+<a name="UserInventory"></a>
+<a name="UserInventory_User-Inventory"></a>
+<h1 >User Inventory<a href="#UserInventory_User-Inventory" class="wiki-anchor">&para;</a></h1>
+
+<hr />
+<a name="UserInventoryResource"></a>
+<a name="UserInventoryResource_User-Inventory-Resource-Representations"></a>
+<h1 >User Inventory: Resource Representations<a href="#UserInventoryResource_User-Inventory-Resource-Representations" class="wiki-anchor">&para;</a></h1>
+
+
+	<a name="UserInventoryResource_Inventory"></a>
+<h2 >Inventory<a href="#UserInventoryResource_Inventory" class="wiki-anchor">&para;</a></h2>
+
+
+	<a name="UserInventoryResource_Resource"></a>
+<h3 >Resource<a href="#UserInventoryResource_Resource" class="wiki-anchor">&para;</a></h3>
+
+
+	<table>
+		<tr>
+			<th>Property name </th>
+			<th>Value </th>
+			<th>Description </th>
+			<th>Note </th>
+		</tr>
+		<tr>
+			<td> inventory_id </td>
+			<td> Integer </td>
+			<td> The ID of the inventory </td>
+			<td> </td>
+		</tr>
+		<tr>
+			<td> item </td>
+			<td> Object </td>
+			<td> An object representation of the item </td>
+			<td> </td>
+		</tr>
+		<tr>
+			<td> item.no </td>
+			<td> String</td>
+			<td> Item's identification number in BrickLink catalog </td>
+			<td> </td>
+		</tr>
+		<tr>
+			<td> item.name </td>
+			<td> String </td>
+			<td> The name of this item </td>
+			<td> </td>
+		</tr>
+		<tr>
+			<td> item.type </td>
+			<td> String </td>
+			<td> The type of the item </td>
+			<td> MINIFIG, PART, SET, BOOK, GEAR, CATALOG, INSTRUCTION, UNSORTED_LOT, ORIGINAL_BOX </td>
+		</tr>
+		<tr>
+			<td> item.category_id </td>
+			<td> Integer </td>
+			<td> The main category of the item </td>
+			<td> </td>
+		</tr>
+		<tr>
+			<td> color_id </td>
+			<td> Integer </td>
+			<td> The ID of the color of the item </td>
+			<td> </td>
+		</tr>
+		<tr>
+			<td> quantity </td>
+			<td> Integer </td>
+			<td> The number of items included in this inventory </td>
+			<td> </td>
+		</tr>
+		<tr>
+			<td> new_or_used </td>
+			<td> String</td>
+			<td> Indicates whether the item is new or used </td>
+			<td> N: New, U: Used </td>
+		</tr>
+		<tr>
+			<td> completeness </td>
+			<td> String </td>
+			<td> Indicates whether the set is complete or incomplete <br />(This value is valid only for SET type) </td>
+			<td> C: Complete, B: Incomplete, S: Sealed </td>
+		</tr>
+		<tr>
+			<td> unit_price </td>
+			<td> Fixed Point Number </td>
+			<td> The original price of this item per sale unit </td>
+			<td> </td>
+		</tr>
+		<tr>
+			<td> bind_id </td>
+			<td> Integer </td>
+			<td> The ID of the parent lot that this lot is bound to </td>
+			<td> </td>
+		</tr>
+		<tr>
+			<td> description </td>
+			<td> String </td>
+			<td> A short description for this inventory </td>
+			<td> </td>
+		</tr>
+		<tr>
+			<td> remarks </td>
+			<td> String </td>
+			<td> User remarks on this inventory </td>
+			<td> </td>
+		</tr>
+		<tr>
+			<td> bulk </td>
+			<td> Integer </td>
+			<td> Buyers can buy this item only in multiples of the bulk amount</td>
+			<td> </td>
+		</tr>
+		<tr>
+			<td> is_retain </td>
+			<td> Boolean </td>
+			<td>Indicates whether the item retains in inventory after it is sold out </td>
+			<td> </td>
+		</tr>
+		<tr>
+			<td> is_stock_room </td>
+			<td> Boolean </td>
+			<td>Indicates whether the item appears only in owner?�s inventory </td>
+			<td> </td>
+		</tr>
+		<tr>
+			<td> stock_room_id </td>
+			<td> String </td>
+			<td> Indicates the stockroom that the item to be placed when the user uses multiple stockroom</td>
+			<td> A, B, C </td>
+		</tr>
+		<tr>
+			<td> date_created </td>
+			<td> Timestamp </td>
+			<td>The time this lot is created </td>
+			<td> </td>
+		</tr>
+	</table>
+
+
+
+
+	<a name="UserInventoryResource_Example"></a>
+<h3 >Example<a href="#UserInventoryResource_Example" class="wiki-anchor">&para;</a></h3>
+
+
+<pre><code class="json syntaxhl"><span class="CodeRay">{
+    <span class="key"><span class="delimiter">&quot;</span><span class="content">inventory_id</span><span class="delimiter">&quot;</span></span>:<span class="integer">50592684</span>,
+    <span class="key"><span class="delimiter">&quot;</span><span class="content">item</span><span class="delimiter">&quot;</span></span>: {
+        <span class="key"><span class="delimiter">&quot;</span><span class="content">no</span><span class="delimiter">&quot;</span></span>:<span class="string"><span class="delimiter">&quot;</span><span class="content">bel004</span><span class="delimiter">&quot;</span></span>,
+        <span class="key"><span class="delimiter">&quot;</span><span class="content">name</span><span class="delimiter">&quot;</span></span>:<span class="string"><span class="delimiter">&quot;</span><span class="content">Belville Accessories - Complete Sprue - Perfume Bottles (same as 6932)</span><span class="delimiter">&quot;</span></span>,
+        <span class="key"><span class="delimiter">&quot;</span><span class="content">type</span><span class="delimiter">&quot;</span></span>:<span class="string"><span class="delimiter">&quot;</span><span class="content">PART</span><span class="delimiter">&quot;</span></span>,
+        <span class="key"><span class="delimiter">&quot;</span><span class="content">categoryID</span><span class="delimiter">&quot;</span></span>:<span class="integer">48</span>
+    },
+    <span class="key"><span class="delimiter">&quot;</span><span class="content">color_id</span><span class="delimiter">&quot;</span></span>:<span class="integer">5</span>,
+    <span class="key"><span class="delimiter">&quot;</span><span class="content">quantity</span><span class="delimiter">&quot;</span></span>:<span class="integer">12</span>,
+    <span class="key"><span class="delimiter">&quot;</span><span class="content">new_or_used</span><span class="delimiter">&quot;</span></span>:<span class="string"><span class="delimiter">&quot;</span><span class="content">U</span><span class="delimiter">&quot;</span></span>,
+    <span class="key"><span class="delimiter">&quot;</span><span class="content">unit_price</span><span class="delimiter">&quot;</span></span>:<span class="string"><span class="delimiter">&quot;</span><span class="content">1.2000</span><span class="delimiter">&quot;</span></span>,
+    <span class="key"><span class="delimiter">&quot;</span><span class="content">bind_id</span><span class="delimiter">&quot;</span></span>:<span class="integer">0</span>,
+    <span class="key"><span class="delimiter">&quot;</span><span class="content">description</span><span class="delimiter">&quot;</span></span>:<span class="string"><span class="delimiter">&quot;</span><span class="delimiter">&quot;</span></span>,
+    <span class="key"><span class="delimiter">&quot;</span><span class="content">remarks</span><span class="delimiter">&quot;</span></span>:<span class="string"><span class="delimiter">&quot;</span><span class="delimiter">&quot;</span></span>,
+    <span class="key"><span class="delimiter">&quot;</span><span class="content">bulk</span><span class="delimiter">&quot;</span></span>:<span class="integer">1</span>,
+    <span class="key"><span class="delimiter">&quot;</span><span class="content">is_retain</span><span class="delimiter">&quot;</span></span>:<span class="value">false</span>,
+    <span class="key"><span class="delimiter">&quot;</span><span class="content">is_stock_room</span><span class="delimiter">&quot;</span></span>:<span class="value">false</span>,
+    <span class="key"><span class="delimiter">&quot;</span><span class="content">date_created</span><span class="delimiter">&quot;</span></span>:<span class="string"><span class="delimiter">&quot;</span><span class="content">2013-12-18T05:00:00.000Z</span><span class="delimiter">&quot;</span></span> 
+}</span></code><br /></pre>
+
+<hr />
+<a name="UserInventoryMethod"></a>
+<a name="UserInventoryMethod_User-Inventory"></a>
+<h1 >User Inventory Method<a href="#UserInventoryMethod_User-Inventory" class="wiki-anchor">&para;</a></h1>
+
+<hr />
+
+
+	<a name="UserInventoryMethod_Get-Inventories"></a>
+<h1 >Get Inventories<a href="#UserInventoryMethod_Get-Inventories" class="wiki-anchor">&para;</a></h1>
+
+
+	<p>This method retrieves a list of inventories you have.</p>
+
+
+	<a name="UserInventoryMethod_Request"></a>
+<h2 >Request<a href="#UserInventoryMethod_Request" class="wiki-anchor">&para;</a></h2>
+
+
+	<table>
+		<tr>
+			<th>Method </th>
+			<th>URI </th>
+		</tr>
+		<tr>
+			<td> GET </td>
+			<td> /inventories </td>
+		</tr>
+	</table>
+
+
+
+
+	<a name="UserInventoryMethod_-Parameters"></a>
+<h3 >* Parameters<a href="#UserInventoryMethod_-Parameters" class="wiki-anchor">&para;</a></h3>
+
+
+	<table>
+		<tr>
+			<th>Parameter Name </th>
+			<th>Value </th>
+			<th>Optional </th>
+			<th>Description </th>
+		</tr>
+		<tr>
+			<td> item_type </td>
+			<td> String </td>
+			<td> Y </td>
+			<td> The type of the item to include or exclude<br />- If you don't specify this value, this method retrieves inventories with any type of item.<br />- You can pass a comma-separated string to specify multiple item types to include/exclude.<br />- You can add a minus( - ) sign to specify a type to exclude </td>
+		</tr>
+		<tr>
+			<td> status </td>
+			<td> String </td>
+			<td> Y </td>
+			<td> The status of the inventory to include or exclude<br />- Available values are: <br />-- "Y" : available<br />-- "S" : in stockroom A<br />-- "B" : in stockroom B<br />-- "C" : in stockroom C<br />-- "N" : unavailable<br />-- "R" : reserved<br />- If you don't specify this value, this method retrieves inventories in any status.<br />- You can pass a comma-separated string to specify multiple status to include/exclude.<br />- You can add a minus( - ) sign to specify a status to exclude. </td>
+		</tr>
+		<tr>
+			<td> category_id </td>
+			<td> Integer </td>
+			<td> Y </td>
+			<td> The ID of the category to include or exclude<br />- If you don't specify this value, this method retrieves inventories with any category of item.<br />- You can pass a comma-separated string to specify multiple categories to include/exclude.<br />- You can add a minus( - ) sign to specify a category to exclude.<br />- You can only specify the main category of the item. </td>
+		</tr>
+		<tr>
+			<td> color_id </td>
+			<td> Integer </td>
+			<td> Y </td>
+			<td> The ID of the color to include or exclude<br />- If you don't specify this value, this method retrieves inventories with any color of item.<br />- You can pass a comma-separated string to specify multiple colors to include/exclude.<br />- You can add a minus( - ) sign to specify a color to exclude. </td>
+		</tr>
+	</table>
+
+
+
+
+	<a name="UserInventoryMethod_-Request-body"></a>
+<h3 >* Request body<a href="#UserInventoryMethod_-Request-body" class="wiki-anchor">&para;</a></h3>
+
+
+	<p>Do not supply a request body with this method.<br />&nbsp;</p>
+
+
+	<a name="UserInventoryMethod_Response"></a>
+<h2 >Response<a href="#UserInventoryMethod_Response" class="wiki-anchor">&para;</a></h2>
+
+
+	<p>If successful, this method returns a list of the the summary of an <a href="#UserInventoryResource_Inventory" class="wiki-page">inventory resource</a> as "data" in the response body.</p>
+
+
+	<a name="UserInventoryMethod_Example"></a>
+<h2 >Example<a href="#UserInventoryMethod_Example" class="wiki-anchor">&para;</a></h2>
+
+
+	<ul>
+	<li>GET /inventories
+	<ul>
+	<li>Retrieves a list of inventories</li>
+	</ul>
+	</li>
+		<li>GET /inventories?item_type=part,set
+	<ul>
+	<li>Retrieves inventories of PART or SET</li>
+	</ul>
+	</li>
+		<li>GET /inventories?category_id=123
+	<ul>
+	<li>Retrieves inventories of category ID #123</li>
+	</ul>
+	</li>
+		<li>GET /inventories?status=-R
+	<ul>
+	<li>Retrieves a list of inventories not in RESERVED status</li>
+	</ul>
+	</li>
+		<li>GET /inventories?status=B
+	<ul>
+	<li>Retrieves a list of inventories in stockroom B</li>
+	</ul>
+	</li>
+		<li>GET /inventories?color_id=1&#38;item_type=part
+	<ul>
+	<li>Retrieves inventories of color ID #123 and PART</li>
+	</ul></li>
+	</ul>
+
+
+<hr />
+
+
+	<a name="UserInventoryMethod_Get-Inventory"></a>
+<h1 >Get Inventory<a href="#UserInventoryMethod_Get-Inventory" class="wiki-anchor">&para;</a></h1>
+
+
+	<p>This method retrieves information about a specific inventory.</p>
+
+
+	<a name="UserInventoryMethod_Request-2"></a>
+<h2 >Request<a href="#UserInventoryMethod_Request-2" class="wiki-anchor">&para;</a></h2>
+
+
+	<table>
+		<tr>
+			<th>Method </th>
+			<th>URI </th>
+		</tr>
+		<tr>
+			<td> GET </td>
+			<td> /inventories/{inventory_id} </td>
+		</tr>
+	</table>
+
+
+
+
+	<a name="UserInventoryMethod_-Parameters-2"></a>
+<h3 >* Parameters<a href="#UserInventoryMethod_-Parameters-2" class="wiki-anchor">&para;</a></h3>
+
+
+	<table>
+		<tr>
+			<th>Parameter Name </th>
+			<th>Value </th>
+			<th>Optional </th>
+			<th>Description </th>
+		</tr>
+		<tr>
+			<td> inventory_id </td>
+			<td> Integer </td>
+			<td> </td>
+			<td> The ID of the inventory to get </td>
+		</tr>
+	</table>
+
+
+
+
+	<a name="UserInventoryMethod_-Request-body-2"></a>
+<h3 >* Request body<a href="#UserInventoryMethod_-Request-body-2" class="wiki-anchor">&para;</a></h3>
+
+
+	<p>Do not supply a request body with this method.<br />&nbsp;</p>
+
+
+	<a name="UserInventoryMethod_Response-2"></a>
+<h2 >Response<a href="#UserInventoryMethod_Response-2" class="wiki-anchor">&para;</a></h2>
+
+
+	<p>If successful, this method returns an <a href="#UserInventoryResource_Inventory" class="wiki-page">inventory resource</a> as "data" in the response body.</p>
+
+
+	<a name="UserInventoryMethod_Example-2"></a>
+<h2 >Example<a href="#UserInventoryMethod_Example-2" class="wiki-anchor">&para;</a></h2>
+
+
+	<ul>
+	<li>GET /inventories/1234
+	<ul>
+	<li>Retrieves a specific inventories with inventory ID #1234</li>
+	</ul></li>
+	</ul>
+
+
+<hr />
+
+
+	<a name="UserInventoryMethod_Create-Inventory"></a>
+<h1 >Create Inventory<a href="#UserInventoryMethod_Create-Inventory" class="wiki-anchor">&para;</a></h1>
+
+
+	<p>Creates a new inventory with an item.</p>
+
+
+	<a name="UserInventoryMethod_Request-3"></a>
+<h2 >Request<a href="#UserInventoryMethod_Request-3" class="wiki-anchor">&para;</a></h2>
+
+
+	<table>
+		<tr>
+			<th>Method </th>
+			<th>URI </th>
+		</tr>
+		<tr>
+			<td> POST </td>
+			<td> /inventories </td>
+		</tr>
+	</table>
+
+
+
+
+	<a name="UserInventoryMethod_-Parameters-3"></a>
+<h3 >* Parameters<a href="#UserInventoryMethod_-Parameters-3" class="wiki-anchor">&para;</a></h3>
+
+
+	<p>Do not supply a request parameter with this method.</p>
+
+
+	<a name="UserInventoryMethod_-Request-body-3"></a>
+<h3 >* Request body<a href="#UserInventoryMethod_-Request-body-3" class="wiki-anchor">&para;</a></h3>
+
+
+In the request body, supply an <a href="#UserInventoryResource_Inventory" class="wiki-page">inventory resource</a>. The inventory resource should includes:
+	<ul>
+	<li>item.no</li>
+		<li>item.type</li>
+		<li>color_id</li>
+		<li>quantity</li>
+		<li>unit_price</li>
+		<li>new_or_used</li>
+		<li>completeness (only when item.type is "set")</li>
+		<li>description</li>
+		<li>remarks</li>
+		<li>bulk</li>
+		<li>is_retain</li>
+		<li>is_stock_room</li>
+		<li>stock_room_id (only when is_sock_room is "true")<br />&nbsp;</li>
+	</ul>
+
+
+	<a name="UserInventoryMethod_Response-3"></a>
+<h2 >Response<a href="#UserInventoryMethod_Response-3" class="wiki-anchor">&para;</a></h2>
+
+
+	<p>If successful, this method returns an <a href="#UserInventoryResource_Inventory" class="wiki-page">inventory resource</a> as "data" in the response body.</p>
+
+
+	<a name="UserInventoryMethod_Example-3"></a>
+<h2 >Example<a href="#UserInventoryMethod_Example-3" class="wiki-anchor">&para;</a></h2>
+
+
+	<ul>
+	<li>POST /inventories
+	<ul>
+	<li>Creates a new inventory</li>
+	</ul></li>
+	</ul>
+
+
+<hr />
+
+
+	<a name="UserInventoryMethod_Create-Inventories"></a>
+<h1 >Create Inventories<a href="#UserInventoryMethod_Create-Inventories" class="wiki-anchor">&para;</a></h1>
+
+
+	<p>Creates multiple inventories in a single request.</p>
+
+
+	<a name="UserInventoryMethod_Request-4"></a>
+<h2 >Request<a href="#UserInventoryMethod_Request-4" class="wiki-anchor">&para;</a></h2>
+
+
+	<table>
+		<tr>
+			<th>Method </th>
+			<th>URI </th>
+		</tr>
+		<tr>
+			<td> POST </td>
+			<td> /inventories </td>
+		</tr>
+	</table>
+
+
+
+
+	<a name="UserInventoryMethod_-Parameters-4"></a>
+<h3 >* Parameters<a href="#UserInventoryMethod_-Parameters-4" class="wiki-anchor">&para;</a></h3>
+
+
+	<p>Do not supply a request parameter with this method.</p>
+
+
+	<a name="UserInventoryMethod_-Request-body-4"></a>
+<h3 >* Request body<a href="#UserInventoryMethod_-Request-body-4" class="wiki-anchor">&para;</a></h3>
+
+
+In the request body, supply an array of <a href="#UserInventoryResource_Inventory" class="wiki-page">inventory resource</a>. The inventory resource should includes:
+	<ul>
+	<li>item.no</li>
+		<li>item.type</li>
+		<li>color_id</li>
+		<li>quantity</li>
+		<li>unit_price</li>
+		<li>new_or_used</li>
+		<li>completeness (only when item.type is "set")</li>
+		<li>description</li>
+		<li>remarks</li>
+		<li>bulk</li>
+		<li>is_retain</li>
+		<li>is_stock_room</li>
+		<li>stock_room_id (only when is_sock_room is "true")<br />&nbsp;</li>
+	</ul>
+
+
+	<a name="UserInventoryMethod_Response-4"></a>
+<h2 >Response<a href="#UserInventoryMethod_Response-4" class="wiki-anchor">&para;</a></h2>
+
+
+	<p>If successful, this method returns an empty "data".</p>
+
+
+	<ul>
+	<li>POST /inventories
+	<ul>
+	<li>Creates new inventories</li>
+	</ul></li>
+	</ul>
+
+
+<hr />
+
+
+	<a name="UserInventoryMethod_Update-Inventory"></a>
+<h1 >Update Inventory<a href="#UserInventoryMethod_Update-Inventory" class="wiki-anchor">&para;</a></h1>
+
+
+	<p>This method updates properties of the specified inventory.</p>
+
+
+	<a name="UserInventoryMethod_Request-5"></a>
+<h2 >Request<a href="#UserInventoryMethod_Request-5" class="wiki-anchor">&para;</a></h2>
+
+
+	<table>
+		<tr>
+			<th>Method </th>
+			<th>URI </th>
+		</tr>
+		<tr>
+			<td> PUT </td>
+			<td> /inventories/{inventory_id} </td>
+		</tr>
+	</table>
+
+
+
+
+	<a name="UserInventoryMethod_-Parameters-5"></a>
+<h3 >* Parameters<a href="#UserInventoryMethod_-Parameters-5" class="wiki-anchor">&para;</a></h3>
+
+
+	<table>
+		<tr>
+			<th>Parameter Name </th>
+			<th>Value </th>
+			<th>Optional </th>
+			<th>Description </th>
+		</tr>
+		<tr>
+			<td> inventory_id </td>
+			<td> Integer </td>
+			<td> </td>
+			<td> The ID of the inventory to update </td>
+		</tr>
+	</table>
+
+
+
+
+	<a name="UserInventoryMethod_-Request-body-5"></a>
+<h3 >* Request body<a href="#UserInventoryMethod_-Request-body-5" class="wiki-anchor">&para;</a></h3>
+
+
+In the request body, supply an <a href="#UserInventoryResource_Inventory" class="wiki-page">inventory resource</a>. The inventory resource can includes:
+	<ul>
+	<li>color_id</li>
+		<li>quantity (has to have a + (plus) or - (minus) sign in front of it. You can only add or subtract quantity, not set it to a new value because quantity can change when buyers submit orders in your store. )</li>
+		<li>unit_price</li>
+		<li>new_or_used</li>
+		<li>completeness (only when item.type is "set")</li>
+		<li>description</li>
+		<li>remarks</li>
+		<li>bulk</li>
+		<li>is_retain</li>
+		<li>is_stock_room</li>
+		<li>stock_room_id (only when is_sock_room is "true")<br />&nbsp;</li>
+	</ul>
+
+
+	<a name="UserInventoryMethod_Response-5"></a>
+<h2 >Response<a href="#UserInventoryMethod_Response-5" class="wiki-anchor">&para;</a></h2>
+
+
+	<p>If successful, this method returns an <a href="#UserInventoryResource_Inventory" class="wiki-page">inventory resource</a> as "data" in the response body.</p>
+
+
+	<a name="UserInventoryMethod_Example-4"></a>
+<h2 >Example<a href="#UserInventoryMethod_Example-4" class="wiki-anchor">&para;</a></h2>
+
+
+	<ul>
+	<li>PUT /inventories/1234
+	<ul>
+	<li>Updates inventory #1234</li>
+	</ul></li>
+	</ul>
+
+
+<hr />
+
+
+	<a name="UserInventoryMethod_Delete-Inventory"></a>
+<h1 >Delete Inventory<a href="#UserInventoryMethod_Delete-Inventory" class="wiki-anchor">&para;</a></h1>
+
+
+	<p>This method deletes the specified inventory.</p>
+
+
+	<a name="UserInventoryMethod_Request-6"></a>
+<h2 >Request<a href="#UserInventoryMethod_Request-6" class="wiki-anchor">&para;</a></h2>
+
+
+	<table>
+		<tr>
+			<th>Method </th>
+			<th>URI </th>
+		</tr>
+		<tr>
+			<td> DELETE </td>
+			<td> /inventories/{inventory_id} </td>
+		</tr>
+	</table>
+
+
+
+
+	<a name="UserInventoryMethod_-Parameters-6"></a>
+<h3 >* Parameters<a href="#UserInventoryMethod_-Parameters-6" class="wiki-anchor">&para;</a></h3>
+
+
+	<table>
+		<tr>
+			<th>Parameter Name </th>
+			<th>Value </th>
+			<th>Optional </th>
+			<th>Description </th>
+		</tr>
+		<tr>
+			<td> inventory_id </td>
+			<td> Integer </td>
+			<td> </td>
+			<td> The ID of the inventory to delete </td>
+		</tr>
+	</table>
+
+
+
+
+	<a name="UserInventoryMethod_-Request-body-6"></a>
+<h3 >* Request body<a href="#UserInventoryMethod_-Request-body-6" class="wiki-anchor">&para;</a></h3>
+
+
+	<p>Do not supply a request body with this method.<br />&nbsp;</p>
+
+
+	<a name="UserInventoryMethod_Response-6"></a>
+<h2 >Response<a href="#UserInventoryMethod_Response-6" class="wiki-anchor">&para;</a></h2>
+
+
+	<p>If successful, this method returns an empty "data".</p>
+
+
+	<a name="UserInventoryMethod_Example-5"></a>
+<h2 >Example<a href="#UserInventoryMethod_Example-5" class="wiki-anchor">&para;</a></h2>
+
+
+	<ul>
+	<li>DELETE /inventories/1234
+	<ul>
+	<li>Deletes inventory #1234</li>
+	</ul></li>
+	</ul>
+		
+<hr />
+<a name="Catalog"></a>
+<a name="Catalog_Catalog"></a>
+<h1 >Catalog<a href="#Catalog_Catalog" class="wiki-anchor">&para;</a></h1>
+
+<hr />
+<a name="CatalogResource"></a>
+<a name="CatalogResource_Catalog-Resource-Representations"></a>
+<h1 >Catalog: Resource Representations<a href="#CatalogResource_Catalog-Resource-Representations" class="wiki-anchor">&para;</a></h1>
+
+
+	<a name="CatalogResource_Item"></a>
+<h2 >Item<a href="#CatalogResource_Item" class="wiki-anchor">&para;</a></h2>
+
+
+	<a name="CatalogResource_Resource"></a>
+<h3 >Resource<a href="#CatalogResource_Resource" class="wiki-anchor">&para;</a></h3>
+
+
+	<table>
+		<tr>
+			<th>Property name </th>
+			<th>Value </th>
+			<th>Description </th>
+			<th>Note </th>
+		</tr>
+		<tr>
+			<td> item </td>
+			<td> Object </td>
+			<td> An object representation of the item </td>
+			<td> . </td>
+		</tr>
+		<tr>
+			<td> item.no </td>
+			<td> String</td>
+			<td> Item's identification number in BrickLink catalog </td>
+			<td> . </td>
+		</tr>
+		<tr>
+			<td> item.name </td>
+			<td> String </td>
+			<td> The name of the item </td>
+			<td> . </td>
+		</tr>
+		<tr>
+			<td> item.type </td>
+			<td> String </td>
+			<td> The type of the item </td>
+			<td>MINIFIG, PART, SET, BOOK, GEAR, CATALOG, INSTRUCTION, UNSORTED_LOT, ORIGINAL_BOX </td>
+		</tr>
+		<tr>
+			<td> item.category_id </td>
+			<td> Integer </td>
+			<td> The main category of the item </td>
+			<td>  </td>
+		</tr>
+		<tr>
+			<td> alternate_no </td>
+			<td> String </td>
+			<td> Alternate item number </td>
+			<td> <a href="http://www.bricklink.com/help.asp?helpID=599" class="external">Alternate item number</a> </td>
+		</tr>
+		<tr>
+			<td> image_url </td>
+			<td> String </td>
+			<td> Image link for this item </td>
+			<td> </td>
+		</tr>
+		<tr>
+			<td> thumbnail_url </td>
+			<td> String </td>
+			<td> Image thumbnail link for this item </td>
+			<td> </td>
+		</tr>
+		<tr>
+			<td> weight </td>
+			<td> Fixed Point Number </td>
+			<td> The weight of the item in grams </td>
+			<td> with 2 decimal places </td>
+		</tr>
+		<tr>
+			<td> dim_x </td>
+			<td> String </td>
+			<td> Length of the item </td>
+			<td> <a href="http://www.bricklink.com/help.asp?helpID=261" class="external">Item dimensions</a> with 2 decimal places </td>
+		</tr>
+		<tr>
+			<td> dim_y </td>
+			<td> String </td>
+			<td> Width of the item </td>
+			<td> <a href="http://www.bricklink.com/help.asp?helpID=261" class="external">Item dimensions</a> with 2 decimal places</td>
+		</tr>
+		<tr>
+			<td> dim_z </td>
+			<td> String </td>
+			<td> Height of the item </td>
+			<td> <a href="http://www.bricklink.com/help.asp?helpID=261" class="external">Item dimensions</a> with 2 decimal places</td>
+		</tr>
+		<tr>
+			<td> year_released </td>
+			<td> Integer </td>
+			<td> Item year of release </td>
+			<td> </td>
+		</tr>
+		<tr>
+			<td> description </td>
+			<td> String </td>
+			<td> Short description for this item </td>
+			<td> </td>
+		</tr>
+		<tr>
+			<td> is_obsolete </td>
+			<td> Boolean </td>
+			<td> Indicates whether the item is obsolete </td>
+			<td> </td>
+		</tr>
+		<tr>
+			<td> language_code </td>
+			<td> String </td>
+			<td> Item language code </td>
+			<td> <a href="http://www.bricklink.com/help.asp?helpID=2004" class="external">Item language</a> </td>
+		</tr>
+	</table>
+
+
+
+
+	<a name="CatalogResource_Example"></a>
+<h3 >Example<a href="#CatalogResource_Example" class="wiki-anchor">&para;</a></h3>
+
+
+<pre><code class="json syntaxhl"><span class="CodeRay">{
+    <span class="key"><span class="delimiter">&quot;</span><span class="content">no</span><span class="delimiter">&quot;</span></span>:<span class="string"><span class="delimiter">&quot;</span><span class="content">3305-1</span><span class="delimiter">&quot;</span></span>,
+    <span class="key"><span class="delimiter">&quot;</span><span class="content">name</span><span class="delimiter">&quot;</span></span>:<span class="string"><span class="delimiter">&quot;</span><span class="content">World Team Player</span><span class="delimiter">&quot;</span></span>,
+    <span class="key"><span class="delimiter">&quot;</span><span class="content">type</span><span class="delimiter">&quot;</span></span>:<span class="string"><span class="delimiter">&quot;</span><span class="content">SET</span><span class="delimiter">&quot;</span></span>,
+    <span class="key"><span class="delimiter">&quot;</span><span class="content">image_url</span><span class="delimiter">&quot;</span></span>:<span class="string"><span class="delimiter">&quot;</span><span class="content">http://www.bricklink.com/SL/3305-1.jpg</span><span class="delimiter">&quot;</span></span>,
+    <span class="key"><span class="delimiter">&quot;</span><span class="content">thumbnail_url</span><span class="delimiter">&quot;</span></span>:<span class="string"><span class="delimiter">&quot;</span><span class="content">http://www.bricklink.com/S/3305-1.gif</span><span class="delimiter">&quot;</span></span>,
+    <span class="key"><span class="delimiter">&quot;</span><span class="content">weight</span><span class="delimiter">&quot;</span></span>:<span class="string"><span class="delimiter">&quot;</span><span class="content">3.92</span><span class="delimiter">&quot;</span></span>,
+    <span class="key"><span class="delimiter">&quot;</span><span class="content">dim_x</span><span class="delimiter">&quot;</span></span>:<span class="string"><span class="delimiter">&quot;</span><span class="content">0.00</span><span class="delimiter">&quot;</span></span>,
+    <span class="key"><span class="delimiter">&quot;</span><span class="content">dim_y</span><span class="delimiter">&quot;</span></span>:<span class="string"><span class="delimiter">&quot;</span><span class="content">0.00</span><span class="delimiter">&quot;</span></span>,
+    <span class="key"><span class="delimiter">&quot;</span><span class="content">dim_z</span><span class="delimiter">&quot;</span></span>:<span class="string"><span class="delimiter">&quot;</span><span class="content">0.00</span><span class="delimiter">&quot;</span></span>,
+    <span class="key"><span class="delimiter">&quot;</span><span class="content">year_released</span><span class="delimiter">&quot;</span></span>:<span class="integer">1998</span>,
+    <span class="key"><span class="delimiter">&quot;</span><span class="content">is_obsolete</span><span class="delimiter">&quot;</span></span>:<span class="value">false</span>,
+    <span class="key"><span class="delimiter">&quot;</span><span class="content">categoryID</span><span class="delimiter">&quot;</span></span>:<span class="integer">473</span>
+}</span></code><br /></pre>
+
+	<a name="CatalogResource_Superset-Entry"></a>
+<h2 >Superset Entry<a href="#CatalogResource_Superset-Entry" class="wiki-anchor">&para;</a></h2>
+
+
+	<a name="CatalogResource_Resource-2"></a>
+<h3 >Resource<a href="#CatalogResource_Resource-2" class="wiki-anchor">&para;</a></h3>
+
+
+	<table>
+		<tr>
+			<th>Property name </th>
+			<th>Value </th>
+			<th>Description </th>
+			<th>Note </th>
+		</tr>
+		<tr>
+			<td> color_id </td>
+			<td> Integer </td>
+			<td> The ID of the color of the item </td>
+			<td> </td>
+		</tr>
+		<tr>
+			<td> entries[] </td>
+			<td> List </td>
+			<td> A list of the items that include the specified item </td>
+			<td> </td>
+		</tr>
+		<tr>
+			<td> entries[].item </td>
+			<td> Object </td>
+			<td> An object representation of the super item that includes the specified item  </td>
+			<td> </td>
+		</tr>
+		<tr>
+			<td> entries[].item.no </td>
+			<td> String</td>
+			<td> Item's identification number in BrickLink catalog </td>
+			<td> </td>
+		</tr>
+		<tr>
+			<td> entries[].item.name </td>
+			<td> String </td>
+			<td> The name of the item </td>
+			<td> </td>
+		</tr>
+		<tr>
+			<td> entries[].item.type </td>
+			<td> String </td>
+			<td> The type of the item </td>
+			<td> MINIFIG, PART, SET, BOOK, GEAR, CATALOG, INSTRUCTION, UNSORTED_LOT, ORIGINAL_BOX </td>
+		</tr>
+		<tr>
+			<td> entries[].item.category_id </td>
+			<td> Integer </td>
+			<td> The main category of the item </td>
+			<td> </td>
+		</tr>
+		<tr>
+			<td> entries[].quantity </td>
+			<td> Integer </td>
+			<td> Indicates that how many specified items are included in this super item </td>
+			<td> </td>
+		</tr>
+		<tr>
+			<td> entries[].appear_as </td>
+			<td> String </td>
+			<td> Indicates how an entry in an inventory appears as </td>
+			<td> A: Alternate, C: Counterpart, E: Extra, R: Regular </td>
+		</tr>
+	</table>
+
+
+
+
+	<a name="CatalogResource_Example-2"></a>
+<h3 >Example<a href="#CatalogResource_Example-2" class="wiki-anchor">&para;</a></h3>
+
+
+<pre><code class="json syntaxhl"><span class="CodeRay">{
+    <span class="key"><span class="delimiter">&quot;</span><span class="content">color_id</span><span class="delimiter">&quot;</span></span>:<span class="integer">6</span>,
+    <span class="key"><span class="delimiter">&quot;</span><span class="content">entries</span><span class="delimiter">&quot;</span></span>: [ 
+        {
+            <span class="key"><span class="delimiter">&quot;</span><span class="content">item</span><span class="delimiter">&quot;</span></span>: {
+                <span class="key"><span class="delimiter">&quot;</span><span class="content">no</span><span class="delimiter">&quot;</span></span>:<span class="string"><span class="delimiter">&quot;</span><span class="content">555-1</span><span class="delimiter">&quot;</span></span>,
+                <span class="key"><span class="delimiter">&quot;</span><span class="content">name</span><span class="delimiter">&quot;</span></span>:<span class="string"><span class="delimiter">&quot;</span><span class="content">Hospital</span><span class="delimiter">&quot;</span></span>,
+                <span class="key"><span class="delimiter">&quot;</span><span class="content">type</span><span class="delimiter">&quot;</span></span>:<span class="string"><span class="delimiter">&quot;</span><span class="content">SET</span><span class="delimiter">&quot;</span></span>,
+                <span class="key"><span class="delimiter">&quot;</span><span class="content">categoryID</span><span class="delimiter">&quot;</span></span>:<span class="integer">277</span>
+            },
+            <span class="key"><span class="delimiter">&quot;</span><span class="content">quantity</span><span class="delimiter">&quot;</span></span>:<span class="integer">1</span>,
+            <span class="key"><span class="delimiter">&quot;</span><span class="content">appears_as</span><span class="delimiter">&quot;</span></span>:<span class="string"><span class="delimiter">&quot;</span><span class="content">R</span><span class="delimiter">&quot;</span></span> 
+        },
+        {
+            <span class="key"><span class="delimiter">&quot;</span><span class="content">item</span><span class="delimiter">&quot;</span></span>: {
+                <span class="key"><span class="delimiter">&quot;</span><span class="content">no</span><span class="delimiter">&quot;</span></span>:<span class="string"><span class="delimiter">&quot;</span><span class="content">363-1</span><span class="delimiter">&quot;</span></span>,
+                <span class="key"><span class="delimiter">&quot;</span><span class="content">name</span><span class="delimiter">&quot;</span></span>:<span class="string"><span class="delimiter">&quot;</span><span class="content">Hospital with Figures</span><span class="delimiter">&quot;</span></span>,
+                <span class="key"><span class="delimiter">&quot;</span><span class="content">type</span><span class="delimiter">&quot;</span></span>:<span class="string"><span class="delimiter">&quot;</span><span class="content">SET</span><span class="delimiter">&quot;</span></span>,
+                <span class="key"><span class="delimiter">&quot;</span><span class="content">categoryID</span><span class="delimiter">&quot;</span></span>:<span class="integer">277</span>
+            },
+            <span class="key"><span class="delimiter">&quot;</span><span class="content">quantity</span><span class="delimiter">&quot;</span></span>:<span class="integer">1</span>,
+            <span class="key"><span class="delimiter">&quot;</span><span class="content">appears_as</span><span class="delimiter">&quot;</span></span>:<span class="string"><span class="delimiter">&quot;</span><span class="content">R</span><span class="delimiter">&quot;</span></span> 
+        }
+    ]
+}</span></code><br /></pre>
+
+	<a name="CatalogResource_Subset-Entry"></a>
+<h2 >Subset Entry<a href="#CatalogResource_Subset-Entry" class="wiki-anchor">&para;</a></h2>
+
+
+	<a name="CatalogResource_Resource-3"></a>
+<h3 >Resource<a href="#CatalogResource_Resource-3" class="wiki-anchor">&para;</a></h3>
+
+
+	<table>
+		<tr>
+			<th>Property name </th>
+			<th>Value </th>
+			<th>Description </th>
+			<th>Note </th>
+		</tr>
+		<tr>
+			<td> match_no </td>
+			<td> Integer </td>
+			<td> A identification number given to a matching group that consists of regular items and alternate items. </td>
+			<td> 0 if there is no matching of alternative item </td>
+		</tr>
+		<tr>
+			<td> entries[] </td>
+			<td> List </td>
+			<td> A list of the items included in the specified item </td>
+			<td> </td>
+		</tr>
+		<tr>
+			<td> entries[].item </td>
+			<td> Object </td>
+			<td> An object representation of the item that is included in the specified item  </td>
+			<td> </td>
+		</tr>
+		<tr>
+			<td> entries[].item.no </td>
+			<td> String</td>
+			<td> Item's identification number in BrickLink catalog </td>
+			<td> </td>
+		</tr>
+		<tr>
+			<td> entries[].item.name </td>
+			<td> String </td>
+			<td> The name of the item </td>
+			<td> </td>
+		</tr>
+		<tr>
+			<td> entries[].item.type </td>
+			<td> String </td>
+			<td> The type of the item </td>
+			<td> MINIFIG, PART, SET, BOOK, GEAR, CATALOG, INSTRUCTION, UNSORTED_LOT, ORIGINAL_BOX </td>
+		</tr>
+		<tr>
+			<td> entries[].item.category_id </td>
+			<td> Integer </td>
+			<td> The main category of the item </td>
+			<td> </td>
+		</tr>
+		<tr>
+			<td> entries[].color_id </td>
+			<td> Integer </td>
+			<td> The ID of the color of the item </td>
+			<td> </td>
+		</tr>
+		<tr>
+			<td> entries[].quantity </td>
+			<td> Integer </td>
+			<td> The number of items that are included in </td>
+			<td> </td>
+		</tr>
+		<tr>
+			<td> entries[].extra_quantity </td>
+			<td> Integer </td>
+			<td> The number of items that are appear as "extra" item </td>
+			<td> </td>
+		</tr>
+		<tr>
+			<td> entries[].is_alternate </td>
+			<td> String </td>
+			<td> Indicates that the item is appear as "alternate" item in this specified item </td>
+			<td> </td>
+		</tr>
+	</table>
+
+
+
+
+	<a name="CatalogResource_Example-3"></a>
+<h3 >Example<a href="#CatalogResource_Example-3" class="wiki-anchor">&para;</a></h3>
+
+
+<pre><code class="json syntaxhl"><span class="CodeRay">{
+    <span class="key"><span class="delimiter">&quot;</span><span class="content">match_no</span><span class="delimiter">&quot;</span></span>:<span class="integer">1</span>,
+    <span class="key"><span class="delimiter">&quot;</span><span class="content">entries</span><span class="delimiter">&quot;</span></span>: [
+        { 
+            <span class="key"><span class="delimiter">&quot;</span><span class="content">item</span><span class="delimiter">&quot;</span></span>: {
+                <span class="key"><span class="delimiter">&quot;</span><span class="content">no</span><span class="delimiter">&quot;</span></span>:<span class="string"><span class="delimiter">&quot;</span><span class="content">3001old</span><span class="delimiter">&quot;</span></span>,
+                <span class="key"><span class="delimiter">&quot;</span><span class="content">name</span><span class="delimiter">&quot;</span></span>:<span class="string"><span class="delimiter">&quot;</span><span class="content">Brick 2 x 4 without Cross Supports</span><span class="delimiter">&quot;</span></span>,
+                <span class="key"><span class="delimiter">&quot;</span><span class="content">type</span><span class="delimiter">&quot;</span></span>:<span class="string"><span class="delimiter">&quot;</span><span class="content">PART</span><span class="delimiter">&quot;</span></span>,
+                <span class="key"><span class="delimiter">&quot;</span><span class="content">categoryID</span><span class="delimiter">&quot;</span></span>:<span class="integer">5</span>
+            },
+            <span class="key"><span class="delimiter">&quot;</span><span class="content">color_id</span><span class="delimiter">&quot;</span></span>:<span class="integer">5</span>,
+            <span class="key"><span class="delimiter">&quot;</span><span class="content">quantity</span><span class="delimiter">&quot;</span></span>:<span class="integer">1</span>,
+            <span class="key"><span class="delimiter">&quot;</span><span class="content">extra_quantity</span><span class="delimiter">&quot;</span></span>:<span class="integer">0</span>,
+            <span class="key"><span class="delimiter">&quot;</span><span class="content">is_alternate</span><span class="delimiter">&quot;</span></span>:<span class="value">false</span>
+        },
+        {
+            <span class="key"><span class="delimiter">&quot;</span><span class="content">item</span><span class="delimiter">&quot;</span></span>: {
+                <span class="key"><span class="delimiter">&quot;</span><span class="content">no</span><span class="delimiter">&quot;</span></span>:<span class="string"><span class="delimiter">&quot;</span><span class="content">3001old</span><span class="delimiter">&quot;</span></span>,
+                <span class="key"><span class="delimiter">&quot;</span><span class="content">name</span><span class="delimiter">&quot;</span></span>:<span class="string"><span class="delimiter">&quot;</span><span class="content">Brick 2 x 4 without Cross Supports</span><span class="delimiter">&quot;</span></span>,
+                <span class="key"><span class="delimiter">&quot;</span><span class="content">type</span><span class="delimiter">&quot;</span></span>:<span class="string"><span class="delimiter">&quot;</span><span class="content">PART</span><span class="delimiter">&quot;</span></span>,
+                <span class="key"><span class="delimiter">&quot;</span><span class="content">categoryID</span><span class="delimiter">&quot;</span></span>:<span class="integer">5</span>
+            },
+            <span class="key"><span class="delimiter">&quot;</span><span class="content">color_id</span><span class="delimiter">&quot;</span></span>:<span class="integer">7</span>,
+            <span class="key"><span class="delimiter">&quot;</span><span class="content">quantity</span><span class="delimiter">&quot;</span></span>:<span class="integer">1</span>,
+            <span class="key"><span class="delimiter">&quot;</span><span class="content">extra_quantity</span><span class="delimiter">&quot;</span></span>:<span class="integer">0</span>,
+            <span class="key"><span class="delimiter">&quot;</span><span class="content">is_alternate</span><span class="delimiter">&quot;</span></span>:<span class="value">true</span>
+        }
+    ]
+}</span></code><br /></pre>
+
+	<a name="CatalogResource_Price-Guide"></a>
+<h2 >Price Guide<a href="#CatalogResource_Price-Guide" class="wiki-anchor">&para;</a></h2>
+
+
+	<a name="CatalogResource_Resource-4"></a>
+<h3 >Resource<a href="#CatalogResource_Resource-4" class="wiki-anchor">&para;</a></h3>
+
+
+	<table>
+		<tr>
+			<th>Property name </th>
+			<th>Value </th>
+			<th>Description </th>
+			<th>Note </th>
+		</tr>
+		<tr>
+			<td> item </td>
+			<td> Object </td>
+			<td> An object representation of the item </td>
+			<td> </td>
+		</tr>
+		<tr>
+			<td> item.no </td>
+			<td> String </td>
+			<td> Item's identification number in BL catalog</td>
+			<td> </td>
+		</tr>
+		<tr>
+			<td> item.type </td>
+			<td> String </td>
+			<td> The type of the item</td>
+			<td> </td>
+		</tr>
+		<tr>
+			<td> new_or_used </td>
+			<td> String </td>
+			<td> Indicates whether the price guide is for new or used </td>
+			<td> N: New, U: Used </td>
+		</tr>
+		<tr>
+			<td> currency_code </td>
+			<td> String </td>
+			<td> The currency code of the price </td>
+			<td> </td>
+		</tr>
+		<tr>
+			<td> min_price </td>
+			<td> Fixed Point Number </td>
+			<td> The lowest price of the item (in stock / that was sold for last 6 months ) </td>
+			<td> </td>
+		</tr>
+		<tr>
+			<td> max_price </td>
+			<td> Fixed Point Number </td>
+			<td> The highest price of the item (in stock / that was sold for last 6 months ) </td>
+			<td> </td>
+		</tr>
+		<tr>
+			<td> avg_price </td>
+			<td> Fixed Point Number </td>
+			<td> The average price of the item (in stock / that was sold for last 6 months )  </td>
+			<td> </td>
+		</tr>
+		<tr>
+			<td> qty_avg_price </td>
+			<td> Fixed Point Number </td>
+			<td> The average price of the item (in stock / that was sold for last 6 months ) by quantity </td>
+			<td> </td>
+		</tr>
+		<tr>
+			<td rowspan="2">unit_quantity </td>
+			<td rowspan="2">Integer </td>
+			<td> The number of times the item has been sold for last 6 months </td>
+			<td rowspan="2"></td>
+		</tr>
+		<tr>
+			<td> The number of inventories that include the item </td>
+		</tr>
+		<tr>
+			<td rowspan="2">total_quantity </td>
+			<td rowspan="2">Integer </td>
+			<td> The number of items has been sold for last 6 months </td>
+			<td rowspan="2"></td>
+		</tr>
+		<tr>
+			<td> The total number of the items in stock </td>
+		</tr>
+		<tr>
+			<td> price_detail[] </td>
+			<td> List </td>
+			<td> A list of objects that represent the detailed information of the price </td>
+			<td> see <a href="#Price-Detail" class="wiki-page">Price Detail</a> </td>
+		</tr>
+	</table>
+
+
+
+
+	<a name="CatalogResource_Example-4"></a>
+<h3 >Example<a href="#CatalogResource_Example-4" class="wiki-anchor">&para;</a></h3>
+
+
+<pre><code class="json syntaxhl"><span class="CodeRay">{
+    <span class="key"><span class="delimiter">&quot;</span><span class="content">item</span><span class="delimiter">&quot;</span></span>: {
+        <span class="key"><span class="delimiter">&quot;</span><span class="content">no</span><span class="delimiter">&quot;</span></span>:<span class="string"><span class="delimiter">&quot;</span><span class="content">7644-1</span><span class="delimiter">&quot;</span></span>,
+        <span class="key"><span class="delimiter">&quot;</span><span class="content">type</span><span class="delimiter">&quot;</span></span>:<span class="string"><span class="delimiter">&quot;</span><span class="content">SET</span><span class="delimiter">&quot;</span></span> 
+    },
+    <span class="key"><span class="delimiter">&quot;</span><span class="content">new_or_used</span><span class="delimiter">&quot;</span></span>:<span class="string"><span class="delimiter">&quot;</span><span class="content">N</span><span class="delimiter">&quot;</span></span>,
+    <span class="key"><span class="delimiter">&quot;</span><span class="content">currency_code</span><span class="delimiter">&quot;</span></span>:<span class="string"><span class="delimiter">&quot;</span><span class="content">USD</span><span class="delimiter">&quot;</span></span>,
+    <span class="key"><span class="delimiter">&quot;</span><span class="content">min_price</span><span class="delimiter">&quot;</span></span>:<span class="string"><span class="delimiter">&quot;</span><span class="content">96.0440</span><span class="delimiter">&quot;</span></span>,
+    <span class="key"><span class="delimiter">&quot;</span><span class="content">max_price</span><span class="delimiter">&quot;</span></span>:<span class="string"><span class="delimiter">&quot;</span><span class="content">695.9884</span><span class="delimiter">&quot;</span></span>,
+    <span class="key"><span class="delimiter">&quot;</span><span class="content">avg_price</span><span class="delimiter">&quot;</span></span>:<span class="string"><span class="delimiter">&quot;</span><span class="content">162.3401</span><span class="delimiter">&quot;</span></span>,
+    <span class="key"><span class="delimiter">&quot;</span><span class="content">qty_avg_price</span><span class="delimiter">&quot;</span></span>:<span class="string"><span class="delimiter">&quot;</span><span class="content">155.3686</span><span class="delimiter">&quot;</span></span>,
+    <span class="key"><span class="delimiter">&quot;</span><span class="content">unit_quantity</span><span class="delimiter">&quot;</span></span>:<span class="integer">298</span>,
+    <span class="key"><span class="delimiter">&quot;</span><span class="content">total_quantity</span><span class="delimiter">&quot;</span></span>:<span class="integer">359</span>,
+    <span class="key"><span class="delimiter">&quot;</span><span class="content">price_detail</span><span class="delimiter">&quot;</span></span>: [
+
+    ]
+}</span></code><br /></pre>
+
+	<a name="CatalogResource_Price-Detail"></a>
+<h2 >Price Detail<a href="#CatalogResource_Price-Detail" class="wiki-anchor">&para;</a></h2>
+
+
+	<a name="CatalogResource_Resource-5"></a>
+<h3 >Resource<a href="#CatalogResource_Resource-5" class="wiki-anchor">&para;</a></h3>
+
+
+	<ul>
+	<li>Current Items for Sale:</li>
+	</ul>
+
+
+	<table>
+		<tr>
+			<th>Property name </th>
+			<th>Value </th>
+			<th>Description </th>
+			<th>Note </th>
+		</tr>
+		<tr>
+			<td> quantity </td>
+			<td> Integer </td>
+			<td> The number of the items in the inventory </td>
+			<td> </td>
+		</tr>
+		<tr>
+			<td> unit_price </td>
+			<td> Fixed Point Number </td>
+			<td> The original price of this item per sale unit </td>
+			<td> </td>
+		</tr>
+		<tr>
+			<td> shipping available </td>
+			<td> String </td>
+			<td> Indicates whether or not the seller ships to your country(based on the user profile)  </td>
+			<td> </td>
+		</tr>
+	</table>
+
+
+
+
+	<ul>
+	<li>Last 6 Months Sales:</li>
+	</ul>
+
+
+	<table>
+		<tr>
+			<th>Property name </th>
+			<th>Value </th>
+			<th>Description </th>
+			<th>Note </th>
+		</tr>
+		<tr>
+			<td> quantity </td>
+			<td> Integer </td>
+			<td> The number of the items in the inventory </td>
+			<td> </td>
+		</tr>
+		<tr>
+			<td> unit_price </td>
+			<td> Fixed Point Number </td>
+			<td> The original price of this item per sale unit </td>
+			<td> </td>
+		</tr>
+		<tr>
+			<td> seller_country_code </td>
+			<td> String </td>
+			<td> The country code of the seller's location </td>
+			<td><a href="http://en.wikipedia.org/wiki/ISO_3166-1_alpha-2" class="external">ISO 3166-1 alpha-2</a> </td>
+		</tr>
+		<tr>
+			<td> buyer_country_code </td>
+			<td> String </td>
+			<td> The country code of the buyer's location </td>
+			<td><a href="http://en.wikipedia.org/wiki/ISO_3166-1_alpha-2" class="external">ISO 3166-1 alpha-2</a> </td>
+		</tr>
+		<tr>
+			<td> date_ordered </td>
+			<td> Timestamp </td>
+			<td> The time the order was created </td>
+			<td> </td>
+		</tr>
+	</table>
+
+
+
+
+	<a name="CatalogResource_Example-5"></a>
+<h3 >Example<a href="#CatalogResource_Example-5" class="wiki-anchor">&para;</a></h3>
+
+
+<pre><code class="json syntaxhl"><span class="CodeRay">{
+    <span class="key"><span class="delimiter">&quot;</span><span class="content">qunatity</span><span class="delimiter">&quot;</span></span>:<span class="integer">2</span>,
+    <span class="key"><span class="delimiter">&quot;</span><span class="content">unit_price</span><span class="delimiter">&quot;</span></span>:<span class="string"><span class="delimiter">&quot;</span><span class="content">96.0440</span><span class="delimiter">&quot;</span></span>,
+    <span class="key"><span class="delimiter">&quot;</span><span class="content">shipping_available</span><span class="delimiter">&quot;</span></span>:<span class="value">true</span>
+}</span></code><br /></pre>
+
+<pre><code class="json syntaxhl"><span class="CodeRay">{
+    <span class="key"><span class="delimiter">&quot;</span><span class="content">qunatity</span><span class="delimiter">&quot;</span></span>:<span class="integer">1</span>,
+    <span class="key"><span class="delimiter">&quot;</span><span class="content">unit_price</span><span class="delimiter">&quot;</span></span>:<span class="string"><span class="delimiter">&quot;</span><span class="content">98.2618</span><span class="delimiter">&quot;</span></span>,
+    <span class="key"><span class="delimiter">&quot;</span><span class="content">seller_country_code</span><span class="delimiter">&quot;</span></span>:<span class="string"><span class="delimiter">&quot;</span><span class="content">CZ</span><span class="delimiter">&quot;</span></span>,
+    <span class="key"><span class="delimiter">&quot;</span><span class="content">buyer_country_code</span><span class="delimiter">&quot;</span></span>:<span class="string"><span class="delimiter">&quot;</span><span class="content">HK</span><span class="delimiter">&quot;</span></span>,
+    <span class="key"><span class="delimiter">&quot;</span><span class="content">date_ordered</span><span class="delimiter">&quot;</span></span>:<span class="string"><span class="delimiter">&quot;</span><span class="content">2013-12-30T14:59:01.850Z</span><span class="delimiter">&quot;</span></span> 
+}</span></code><br /></pre>
+
+<hr />
+<a name="CatalogMethod"></a>
+<a name="CatalogMethod_CatalogMethod"></a>
+<h1 >Catalog Method<a href="#CatalogMethod_CatalogMethod" class="wiki-anchor">&para;</a></h1>
+
+<hr />
+	<a name="CatalogMethod_Get-Item"></a>
+<h1 >Get Item<a href="#CatalogMethod_Get-Item" class="wiki-anchor">&para;</a></h1>
+
+
+	<p>This method returns information about the specified item in BrickLink catalog.</p>
+
+
+	<a name="CatalogMethod_Request"></a>
+<h2 >Request<a href="#CatalogMethod_Request" class="wiki-anchor">&para;</a></h2>
+
+
+	<table>
+		<tr>
+			<th>Method </th>
+			<th>URI </th>
+		</tr>
+		<tr>
+			<td> GET </td>
+			<td> /items/{type}/{no} </td>
+		</tr>
+	</table>
+
+
+
+
+	<a name="CatalogMethod_-Parameters"></a>
+<h3 >* Parameters<a href="#CatalogMethod_-Parameters" class="wiki-anchor">&para;</a></h3>
+
+
+	<table>
+		<tr>
+			<th>Parameter Name </th>
+			<th>Value </th>
+			<th>Optional </th>
+			<th>Description </th>
+		</tr>
+		<tr>
+			<td> type </td>
+			<td> String </td>
+			<td> N </td>
+			<td> The type of the item to get. Acceptable values are:<br />MINIFIG, PART, SET, BOOK, GEAR, CATALOG, INSTRUCTION, UNSORTED_LOT, ORIGINAL_BOX </td>
+		</tr>
+		<tr>
+			<td> no </td>
+			<td> String </td>
+			<td> N </td>
+			<td> Identification number of the item to get </td>
+		</tr>
+	</table>
+
+
+
+
+	<a name="CatalogMethod_-Request-body"></a>
+<h3 >* Request body<a href="#CatalogMethod_-Request-body" class="wiki-anchor">&para;</a></h3>
+
+
+	<p>Do not supply a request body with this method.<br />&nbsp;</p>
+
+
+	<a name="CatalogMethod_Response"></a>
+<h2 >Response<a href="#CatalogMethod_Response" class="wiki-anchor">&para;</a></h2>
+
+
+	<p>If successful, this method returns a <a href="#CatalogResource_Item" class="wiki-page">catalog item</a> as "data" in the response body.</p>
+
+
+
+	<a name="CatalogMethod_Example"></a>
+<h2 >Example<a href="#CatalogMethod_Example" class="wiki-anchor">&para;</a></h2>
+
+
+	<ul>
+	<li>GET /items/part/1234
+	<ul>
+	<li>Retrieves PART #1234</li>
+	</ul>
+	</li>
+		<li>GET /items/set/1-1
+	<ul>
+	<li>Retrieves SET #1-1</li>
+	</ul></li>
+	</ul>
+<hr />
+
+
+	<a name="CatalogMethod_Get-Supersets"></a>
+<h1 >Get Supersets<a href="#CatalogMethod_Get-Supersets" class="wiki-anchor">&para;</a></h1>
+
+
+	<p>This method returns a list of items that include the specified item.</p>
+
+
+	<a name="CatalogMethod_Request-2"></a>
+<h2 >Request<a href="#CatalogMethod_Request-2" class="wiki-anchor">&para;</a></h2>
+
+
+	<table>
+		<tr>
+			<th>Method </th>
+			<th>URI </th>
+		</tr>
+		<tr>
+			<td> GET </td>
+			<td> /items/{type}/{no}/supersets </td>
+		</tr>
+	</table>
+
+
+
+
+	<a name="CatalogMethod_-Parameters-2"></a>
+<h3 >* Parameters<a href="#CatalogMethod_-Parameters-2" class="wiki-anchor">&para;</a></h3>
+
+
+	<table>
+		<tr>
+			<th>Parameter Name </th>
+			<th>Value </th>
+			<th>Optional </th>
+			<th>Description </th>
+		</tr>
+		<tr>
+			<td> type </td>
+			<td> String </td>
+			<td> N </td>
+			<td> The type of the item. Acceptable values are:<br />MINIFIG, PART, SET, BOOK, GEAR, CATALOG, INSTRUCTION, UNSORTED_LOT, ORIGINAL_BOX </td>
+		</tr>
+		<tr>
+			<td> no </td>
+			<td> String </td>
+			<td> N </td>
+			<td> Identification number of the item </td>
+		</tr>
+		<tr>
+			<td> color_id </td>
+			<td> Integer </td>
+			<td> Y </td>
+			<td> The color of the item </td>
+		</tr>
+	</table>
+
+
+
+
+	<a name="CatalogMethod_-Request-body-2"></a>
+<h3 >* Request body<a href="#CatalogMethod_-Request-body-2" class="wiki-anchor">&para;</a></h3>
+
+
+	<p>Do not supply a request body with this method.<br />&nbsp;</p>
+
+
+	<a name="CatalogMethod_Response-2"></a>
+<h2 >Response<a href="#CatalogMethod_Response-2" class="wiki-anchor">&para;</a></h2>
+
+
+	<p>If successful, this method returns a list of <a href="#CatalogResource_Superset-Entry" class="wiki-page">superset entries</a> as "data" in the response body.</p>
+
+
+
+	<a name="CatalogMethod_Example-2"></a>
+<h2 >Example<a href="#CatalogMethod_Example-2" class="wiki-anchor">&para;</a></h2>
+
+
+	<ul>
+	<li>GET /items/part/3001old
+	<ul>
+	<li>Retrieves a list of items that include the PART #3001old</li>
+	</ul>
+	</li>
+		<li>GET /items/part/3001old?color_id=1
+	<ul>
+	<li>Retrieves a list of items that include the PART #3001old with color #1</li>
+	</ul></li>
+	</ul>
+
+<hr />
+
+
+	<a name="CatalogMethod_Get-Subsets"></a>
+<h1 >Get Subsets<a href="#CatalogMethod_Get-Subsets" class="wiki-anchor">&para;</a></h1>
+
+
+	<p>This method returns a list of items that are included in the specified item.</p>
+
+
+	<a name="CatalogMethod_Request-3"></a>
+<h2 >Request<a href="#CatalogMethod_Request-3" class="wiki-anchor">&para;</a></h2>
+
+
+	<table>
+		<tr>
+			<th>Method </th>
+			<th>URI </th>
+		</tr>
+		<tr>
+			<td> GET </td>
+			<td> /items/{type}/{no}/subsets </td>
+		</tr>
+	</table>
+
+
+
+
+	<a name="CatalogMethod_-Parameters-3"></a>
+<h3 >* Parameters<a href="#CatalogMethod_-Parameters-3" class="wiki-anchor">&para;</a></h3>
+
+
+	<table>
+		<tr>
+			<th>Parameter Name </th>
+			<th>Value </th>
+			<th>Optional </th>
+			<th>Description </th>
+		</tr>
+		<tr>
+			<td> type </td>
+			<td> String </td>
+			<td> N </td>
+			<td> The type of the item. Acceptable values are:<br />MINIFIG, PART, SET, BOOK, GEAR, CATALOG, INSTRUCTION, UNSORTED_LOT, ORIGINAL_BOX </td>
+		</tr>
+		<tr>
+			<td> no </td>
+			<td> String </td>
+			<td> N </td>
+			<td> Identification number of the item </td>
+		</tr>
+		<tr>
+			<td> color_id </td>
+			<td> Integer </td>
+			<td> Y </td>
+			<td> The color of the item(This value is valid only for PART type) </td>
+		</tr>
+		<tr>
+			<td> box </td>
+			<td> Boolean </td>
+			<td> Y </td>
+			<td> Indicates whether the set includes the original box </td>
+		</tr>
+		<tr>
+			<td> instruction </td>
+			<td> Boolean </td>
+			<td> Y </td>
+			<td> Indicates whether the set includes the original instruction </td>
+		</tr>
+		<tr>
+			<td> break_minifigs </td>
+			<td> Boolean </td>
+			<td> Y </td>
+			<td> Indicates whether the result breaks down minifigs as parts </td>
+		</tr>
+		<tr>
+			<td> break_subsets </td>
+			<td> Boolean </td>
+			<td> Y </td>
+			<td> Indicates whether the result breaks down sets in set </td>
+		</tr>
+	</table>
+
+
+
+
+	<a name="CatalogMethod_-Request-body-3"></a>
+<h3 >* Request body<a href="#CatalogMethod_-Request-body-3" class="wiki-anchor">&para;</a></h3>
+
+
+	<p>Do not supply a request body with this method.<br />&nbsp;</p>
+
+
+	<a name="CatalogMethod_Response-3"></a>
+<h2 >Response<a href="#CatalogMethod_Response-3" class="wiki-anchor">&para;</a></h2>
+
+
+	<p>If successful, this method returns a nested list of <a href="#CatalogResource_Subset-Entry" class="wiki-page">subset entries</a> as "data" in the response body. Note that the result is grouped by matching. An inner list indicates one matching group of items.</p>
+
+
+	<a name="CatalogMethod_Example-3"></a>
+<h2 >Example<a href="#CatalogMethod_Example-3" class="wiki-anchor">&para;</a></h2>
+
+
+	<ul>
+	<li>GET /items/set/7644-1
+	<ul>
+	<li>Retrieves a list of items that are included in the SET #7644-1</li>
+	</ul>
+	</li>
+		<li>GET /items/set/7644-1?instruction=true&#38;break_minifigs=false
+	<ul>
+	<li>Retrieves a list of items that are included in the SET #7644-1 including the instruction and breaking down minifigs as parts</li>
+	</ul></li>
+	</ul>
+
+<hr />
+
+
+	<a name="CatalogMethod_Get-Price-Guide"></a>
+<h1 >Get Price Guide<a href="#CatalogMethod_Get-Price-Guide" class="wiki-anchor">&para;</a></h1>
+
+
+	<p>This method returns the price statistics of the specified item in BrickLink catalog. <strong>Note that returned price does not include VAT</strong></p>
+
+
+	<a name="CatalogMethod_Request-4"></a>
+<h2 >Request<a href="#CatalogMethod_Request-4" class="wiki-anchor">&para;</a></h2>
+
+
+	<table>
+		<tr>
+			<th>Method </th>
+			<th>URI </th>
+		</tr>
+		<tr>
+			<td> GET </td>
+			<td> /items/{type}/{no}/price </td>
+		</tr>
+	</table>
+
+
+
+
+	<a name="CatalogMethod_-Parameters-4"></a>
+<h3 >* Parameters<a href="#CatalogMethod_-Parameters-4" class="wiki-anchor">&para;</a></h3>
+
+
+	<table>
+		<tr>
+			<th>Parameter Name </th>
+			<th>Value </th>
+			<th>Optional </th>
+			<th>Description </th>
+		</tr>
+		<tr>
+			<td> type </td>
+			<td> String </td>
+			<td> N </td>
+			<td> The type of the item. Acceptable values are:<br />MINIFIG, PART, SET, BOOK, GEAR, CATALOG, INSTRUCTION, UNSORTED_LOT, ORIGINAL_BOX </td>
+		</tr>
+		<tr>
+			<td> no </td>
+			<td> String </td>
+			<td> N </td>
+			<td> Identification number of the item </td>
+		</tr>
+		<tr>
+			<td> color_id </td>
+			<td> Integer </td>
+			<td> Y </td>
+			<td> The color of the item </td>
+		</tr>
+		<tr>
+			<td> guide_type </td>
+			<td> Integer </td>
+			<td> Y </td>
+			<td> Indicates that which statistics to be provided. Acceptable values are:<br />- "sold": Gets the price statistics of "Last 6 Months Sales" <br />- "stock": Gets the price statistics of "Current Items for Sale" (default)</td>
+		</tr>
+		<tr>
+			<td> new_or_used </td>
+			<td> String </td>
+			<td> Y </td>
+			<td> Indicates the condition of items that are included in the statistics. Acceptable values are:<br />- "N": new item (default)<br />- "U": used item </td>
+		</tr>
+		<tr>
+			<td> country_code </td>
+			<td> String </td>
+			<td> Y </td>
+			<td> The result includes only items in stores which are located in specified country. <br />- If you don't specify both country_code and region, this method retrieves the price information regardless of the store's location </td>
+		</tr>
+		<tr>
+			<td> region </td>
+			<td> String </td>
+			<td> Y </td>
+			<td> The result includes only items in stores which are located in specified region. <br />- Available values are: asia, africa, north_america, south_america, middle_east, europe, eu, oceania<br />- If you don't specify both country_code and region, this method retrieves the price information regardless of the store's location </td>
+		</tr>
+		<tr>
+			<td> currency_code </td>
+			<td> String </td>
+			<td> Y </td>
+			<td> This method returns price in the specified currency code<br />- If you don't specify this value, price is retrieved in the base currency of the user profile's </td>
+		</tr>
+	</table>
+
+
+
+
+	<a name="CatalogMethod_-Request-body-4"></a>
+<h3 >* Request body<a href="#CatalogMethod_-Request-body-4" class="wiki-anchor">&para;</a></h3>
+
+
+	<p>Do not supply a request body with this method.<br />&nbsp;</p>
+
+
+	<a name="CatalogMethod_Response-4"></a>
+<h2 >Response<a href="#CatalogMethod_Response-4" class="wiki-anchor">&para;</a></h2>
+
+
+	<p>If successful, this method returns a <a href="#CatalogResource_Price-Guide" class="wiki-page">price guide resource</a> as "data" in the response body.</p>
+
+
+	<a name="CatalogMethod_Example-4"></a>
+<h2 >Example<a href="#CatalogMethod_Example-4" class="wiki-anchor">&para;</a></h2>
+
+
+	<ul>
+	<li>GET /items/part/3001old
+	<ul>
+	<li>Retrieves price statistics(currently for sale) of PART #3001old in new condition</li>
+	</ul>
+	</li>
+		<li>GET /items/part/3001old?new_or_used=U
+	<ul>
+	<li>Retrieves price statistics(currently for sale) of PART #3001old in used condition</li>
+	</ul>
+	</li>
+		<li>GET /items/part/3001old?guide_type=sold
+	<ul>
+	<li>Retrieves price statistics(last 6 months sales) of PART #3001old in new condition</li>
+	</ul>
+	</li>
+		<li>GET /items/part/3001old?guide_type=sold&#38;country_code=US
+	<ul>
+	<li>Retrieves price statistics(last 6 months sales) of PART #3001old in new condition that are ordered from stores which are located in US. </li>
+	</ul>
+	</li>
+		<li>GET /items/part/3001old?region=asia
+	<ul>
+	<li>Retrieves price statistics(currently for sale) of PART #3001old in new condition that are currently for sale in stores which are located in Asia.</li>
+	</ul>
+	</li>
+		<li>GET /items/part/3001old?currency_code=USD
+	<ul>
+	<li>Retrieves price statistics(currently for sale in USD) of PART #3001old in new condition</li>
+	</ul></li>
+	</ul>
+
+<hr />
+<a name="Feedback"></a>
+<a name="Feedback_Feedback"></a>
+<h1 >Feedback<a href="#Feedback_Feedback" class="wiki-anchor">&para;</a></h1>
+
+
+<hr />
+<a name="FeedbackResource"></a>
+<a name="FeedbackResource_Feedback-Resource-Representations"></a>
+<h1 >Feedback: Resource Representations<a href="#FeedbackResource_Feedback-Resource-Representations" class="wiki-anchor">&para;</a></h1>
+
+
+	<a name="FeedbackResource_Feedback"></a>
+<h2 >Feedback<a href="#FeedbackResource_Feedback" class="wiki-anchor">&para;</a></h2>
+
+
+	<a name="FeedbackResource_Resource"></a>
+<h3 >Resource<a href="#FeedbackResource_Resource" class="wiki-anchor">&para;</a></h3>
+
+
+	<table>
+		<tr>
+			<th>Property name </th>
+			<th>Value </th>
+			<th>Description </th>
+			<th>Note </th>
+		</tr>
+		<tr>
+			<td> feedback_id </td>
+			<td> Integer </td>
+			<td> An identification of the feedback </td>
+			<td> </td>
+		</tr>
+		<tr>
+			<td> order_id </td>
+			<td> Integer </td>
+			<td> The ID of the order associated with the feedback </td>
+			<td> </td>
+		</tr>
+		<tr>
+			<td> from </td>
+			<td> String </td>
+			<td> The username of who posts this feedback </td>
+			<td> </td>
+		</tr>
+		<tr>
+			<td> to </td>
+			<td> String </td>
+			<td> The username of who receives this feedback  </td>
+			<td> </td>
+		</tr>
+		<tr>
+			<td> date_rated </td>
+			<td> Timestamp </td>
+			<td> The time the feedback was posted </td>
+			<td> </td>
+		</tr>
+		<tr>
+			<td> rating </td>
+			<td> Integer </td>
+			<td> The rating for a transaction (scale 0 to 2) </td>
+			<td> 0: Praise, 1: Neutral, 2: Complaint </td>
+		</tr>
+		<tr>
+			<td> rating_of_bs </td>
+			<td> String </td>
+			<td> Indicates whether the feedback is written for a seller or a buyer </td>
+			<td> S: Seller, B: Buyer </td>
+		</tr>
+		<tr>
+			<td> comment </td>
+			<td> String </td>
+			<td> A comment associated with the feedback </td>
+			<td> </td>
+		</tr>
+		<tr>
+			<td> reply </td>
+			<td> String </td>
+			<td> A reply for this feedback </td>
+			<td> </td>
+		</tr>
+	</table>
+
+
+
+
+	<a name="FeedbackResource_Example"></a>
+<h3 >Example<a href="#FeedbackResource_Example" class="wiki-anchor">&para;</a></h3>
+
+
+<pre><code class="json syntaxhl"><span class="CodeRay">{
+    <span class="key"><span class="delimiter">&quot;</span><span class="content">feedback_id</span><span class="delimiter">&quot;</span></span>:<span class="integer">6628516</span>,
+    <span class="key"><span class="delimiter">&quot;</span><span class="content">order_id</span><span class="delimiter">&quot;</span></span>:<span class="integer">3986441</span>,
+    <span class="key"><span class="delimiter">&quot;</span><span class="content">from</span><span class="delimiter">&quot;</span></span>:<span class="string"><span class="delimiter">&quot;</span><span class="content">covariance1</span><span class="delimiter">&quot;</span></span>,
+    <span class="key"><span class="delimiter">&quot;</span><span class="content">to</span><span class="delimiter">&quot;</span></span>:<span class="string"><span class="delimiter">&quot;</span><span class="content">sklee</span><span class="delimiter">&quot;</span></span>,
+    <span class="key"><span class="delimiter">&quot;</span><span class="content">date_rated</span><span class="delimiter">&quot;</span></span>:<span class="string"><span class="delimiter">&quot;</span><span class="content">2013-12-17T07:25:00.000Z</span><span class="delimiter">&quot;</span></span>,
+    <span class="key"><span class="delimiter">&quot;</span><span class="content">rating</span><span class="delimiter">&quot;</span></span>:<span class="integer">0</span>,
+    <span class="key"><span class="delimiter">&quot;</span><span class="content">rating_of_bs</span><span class="delimiter">&quot;</span></span>:<span class="string"><span class="delimiter">&quot;</span><span class="content">S</span><span class="delimiter">&quot;</span></span>,
+    <span class="key"><span class="delimiter">&quot;</span><span class="content">comment</span><span class="delimiter">&quot;</span></span>:<span class="string"><span class="delimiter">&quot;</span><span class="content">Excellent! Thank you!</span><span class="delimiter">&quot;</span></span> 
+}</span></code><br /></pre>
+
+
+<hr />
+<a name="FeedbackMethod"></a>
+<a name="FeedbackMethod_Feedback"></a>
+<h1 >Feedback Method<a href="#FeedbackMethod_Feedback" class="wiki-anchor">&para;</a></h1>
+
+
+<hr />
+
+
+	<a name="FeedbackMethod_Get-Feedback-List"></a>
+<h1 >Get Feedback List<a href="#FeedbackMethod_Get-Feedback-List" class="wiki-anchor">&para;</a></h1>
+
+
+	<p>This method gets a list of feedback you received or posted.</p>
+
+
+	<a name="FeedbackMethod_Request"></a>
+<h2 >Request<a href="#FeedbackMethod_Request" class="wiki-anchor">&para;</a></h2>
+
+
+	<table>
+		<tr>
+			<th>Method </th>
+			<th>URI </th>
+		</tr>
+		<tr>
+			<td> GET </td>
+			<td> /feedback </td>
+		</tr>
+	</table>
+
+
+
+
+	<a name="FeedbackMethod_-Parameters"></a>
+<h3 >* Parameters<a href="#FeedbackMethod_-Parameters" class="wiki-anchor">&para;</a></h3>
+
+
+	<table>
+		<tr>
+			<th>Parameter Name </th>
+			<th>Value </th>
+			<th>Optional </th>
+			<th>Description </th>
+		</tr>
+		<tr>
+			<td> direction </td>
+			<td> String </td>
+			<td> Y </td>
+			<td> The direction of the feedback to get. Acceptable values are:<br />- "out": Gets posted feedback.<br />- "in": Gets received feedback. (default) </td>
+		</tr>
+	</table>
+
+
+
+
+	<a name="FeedbackMethod_-Request-body"></a>
+<h3 >* Request body<a href="#FeedbackMethod_-Request-body" class="wiki-anchor">&para;</a></h3>
+
+
+	<p>Do not supply a request body with this method.<br />&nbsp;</p>
+
+
+	<a name="FeedbackMethod_Response"></a>
+<h2 >Response<a href="#FeedbackMethod_Response" class="wiki-anchor">&para;</a></h2>
+
+
+	<p>If successful, this method returns a list of <a href="#FeedbackResource_Feedback" class="wiki-page">feedback resource</a> as "data" in the response body.</p>
+
+
+	<a name="FeedbackMethod_Example"></a>
+<h2 >Example<a href="#FeedbackMethod_Example" class="wiki-anchor">&para;</a></h2>
+
+
+	<ul>
+	<li>GET /feedback
+	<ul>
+	<li>Retrieves a list of feedback you received</li>
+	</ul>
+	</li>
+		<li>GET /feedback?direction=out
+	<ul>
+	<li>Retrieves a list of feedback you posted</li>
+	</ul></li>
+	</ul>
+
+
+<hr />
+
+
+	<a name="FeedbackMethod_Get-Feedback"></a>
+<h1 >Get Feedback<a href="#FeedbackMethod_Get-Feedback" class="wiki-anchor">&para;</a></h1>
+
+
+	<p>This method gets a specified feedback.</p>
+
+
+	<a name="FeedbackMethod_Request-2"></a>
+<h2 >Request<a href="#FeedbackMethod_Request-2" class="wiki-anchor">&para;</a></h2>
+
+
+	<table>
+		<tr>
+			<th>Method </th>
+			<th>URI </th>
+		</tr>
+		<tr>
+			<td> GET </td>
+			<td> /feedback/{feedback_id} </td>
+		</tr>
+	</table>
+
+
+
+
+	<a name="FeedbackMethod_-Parameters-2"></a>
+<h3 >* Parameters<a href="#FeedbackMethod_-Parameters-2" class="wiki-anchor">&para;</a></h3>
+
+
+	<table>
+		<tr>
+			<th>Parameter Name </th>
+			<th>Value </th>
+			<th>Optional </th>
+			<th>Description </th>
+		</tr>
+		<tr>
+			<td> feedback_id </td>
+			<td> Integer </td>
+			<td> N</td>
+			<td> The ID of the feedback to get </td>
+		</tr>
+	</table>
+
+
+
+
+	<a name="FeedbackMethod_-Request-body-2"></a>
+<h3 >* Request body<a href="#FeedbackMethod_-Request-body-2" class="wiki-anchor">&para;</a></h3>
+
+
+	<p>Do not supply a request body with this method.<br />&nbsp;</p>
+
+
+	<a name="FeedbackMethod_Response-2"></a>
+<h2 >Response<a href="#FeedbackMethod_Response-2" class="wiki-anchor">&para;</a></h2>
+
+
+	<p>If successful, this method returns <a href="#FeedbackResource_Feedback" class="wiki-page">feedback resource</a> as "data" in the response body.</p>
+
+
+	<a name="FeedbackMethod_Example-2"></a>
+<h2 >Example<a href="#FeedbackMethod_Example-2" class="wiki-anchor">&para;</a></h2>
+
+
+	<ul>
+	<li>GET /feedback/1234
+	<ul>
+	<li>Retrieves a specific feedback with feedback ID #1234</li>
+	</ul></li>
+	</ul>
+
+
+<hr />
+
+
+	<a name="FeedbackMethod_Post-Feedback"></a>
+<h1 >Post Feedback<a href="#FeedbackMethod_Post-Feedback" class="wiki-anchor">&para;</a></h1>
+
+
+	<p>This method posts a new feedback about the transaction.</p>
+
+
+	<a name="FeedbackMethod_Request-3"></a>
+<h2 >Request<a href="#FeedbackMethod_Request-3" class="wiki-anchor">&para;</a></h2>
+
+
+	<table>
+		<tr>
+			<th>Method </th>
+			<th>URI </th>
+		</tr>
+		<tr>
+			<td> POST </td>
+			<td> /feedback </td>
+		</tr>
+	</table>
+
+
+
+
+	<a name="FeedbackMethod_-Parameters-3"></a>
+<h3 >* Parameters<a href="#FeedbackMethod_-Parameters-3" class="wiki-anchor">&para;</a></h3>
+
+
+	<p>Do not supply a request parameter with this method.</p>
+
+
+	<a name="FeedbackMethod_-Request-body-3"></a>
+<h3 >* Request body<a href="#FeedbackMethod_-Request-body-3" class="wiki-anchor">&para;</a></h3>
+
+
+In the request body, supply <a href="#FeedbackResource_Feedback" class="wiki-page">feedback resource</a>. The feedback resource object should include:
+	<ul>
+	<li>order_id</li>
+		<li>rating</li>
+		<li>comment<br />&nbsp;</li>
+	</ul>
+
+
+	<a name="FeedbackMethod_Response-3"></a>
+<h2 >Response<a href="#FeedbackMethod_Response-3" class="wiki-anchor">&para;</a></h2>
+
+
+	<p>If successful, this method returns <a href="#FeedbackResource_Feedback" class="wiki-page">feedback resource</a> as "data" in the response body.</p>
+
+
+	<a name="FeedbackMethod_Example-3"></a>
+<h2 >Example<a href="#FeedbackMethod_Example-3" class="wiki-anchor">&para;</a></h2>
+
+
+	<ul>
+	<li>POST /feedback
+	<ul>
+	<li>Creates a new feedback</li>
+	</ul></li>
+	</ul>
+
+
+<hr />
+
+
+	<a name="FeedbackMethod_Reply-Feedback"></a>
+<h1 >Reply Feedback<a href="#FeedbackMethod_Reply-Feedback" class="wiki-anchor">&para;</a></h1>
+
+
+	<p>This method creates a reply to the specified feedback you received.</p>
+
+
+	<a name="FeedbackMethod_Request-4"></a>
+<h2 >Request<a href="#FeedbackMethod_Request-4" class="wiki-anchor">&para;</a></h2>
+
+
+	<table>
+		<tr>
+			<th>Method </th>
+			<th>URI </th>
+		</tr>
+		<tr>
+			<td> POST </td>
+			<td> /feedback/{feedback_id}/reply </td>
+		</tr>
+	</table>
+
+
+
+
+	<a name="FeedbackMethod_-Parameters-4"></a>
+<h3 >* Parameters<a href="#FeedbackMethod_-Parameters-4" class="wiki-anchor">&para;</a></h3>
+
+
+	<table>
+		<tr>
+			<th>Parameter Name </th>
+			<th>Value </th>
+			<th>Optional </th>
+			<th>Description </th>
+		</tr>
+		<tr>
+			<td> feedback_id </td>
+			<td> Integer </td>
+			<td> N</td>
+			<td> The ID of the feedback to post a reply </td>
+		</tr>
+	</table>
+
+
+
+
+	<a name="FeedbackMethod_-Request-body-4"></a>
+<h3 >* Request body<a href="#FeedbackMethod_-Request-body-4" class="wiki-anchor">&para;</a></h3>
+
+
+In the request body, supply <a href="#FeedbackResource_Feedback" class="wiki-page">feedback resource</a>. The feedback resource object should include:
+	<ul>
+	<li>reply<br />&nbsp;</li>
+	</ul>
+
+
+	<a name="FeedbackMethod_Response-4"></a>
+<h2 >Response<a href="#FeedbackMethod_Response-4" class="wiki-anchor">&para;</a></h2>
+
+
+	<p>If successful, this method returns an empty "data".</p>
+
+
+	<a name="FeedbackMethod_Example-4"></a>
+<h2 >Example<a href="#FeedbackMethod_Example-4" class="wiki-anchor">&para;</a></h2>
+
+
+	<ul>
+	<li>POST /feedback/1234/reply
+	<ul>
+	<li>Creates a new reply for feedback #1234</li>
+	</ul></li>
+	</ul>
+	
+<hr />
+
+<a name="Color"></a>
+<a name="Color_Color"></a>
+<h1 >Color<a href="#Color_Color" class="wiki-anchor">&para;</a></h1>
+	
+	
+<hr />
+<a name="ColorResource"></a>
+<a name="ColorResource_Color-Resource-Representations"></a>
+<h1 >Color: Resource Representations<a href="#ColorResource_Color-Resource-Representations" class="wiki-anchor">&para;</a></h1>
+
+
+	<a name="ColorResource_Color"></a>
+<h2 >Color<a href="#ColorResource_Color" class="wiki-anchor">&para;</a></h2>
+
+
+	<a name="ColorResource_Resource"></a>
+<h3 >Resource<a href="#ColorResource_Resource" class="wiki-anchor">&para;</a></h3>
+
+
+	<table>
+		<tr>
+			<th>Property name </th>
+			<th>Value </th>
+			<th>Description </th>
+			<th>Note </th>
+		</tr>
+		<tr>
+			<td> color_id </td>
+			<td> Integer </td>
+			<td> ID of the color </td>
+			<td> </td>
+		</tr>
+		<tr>
+			<td> color_name </td>
+			<td> String </td>
+			<td> The name of the color  </td>
+			<td> </td>
+		</tr>
+		<tr>
+			<td> color_code </td>
+			<td> String </td>
+			<td> HTML color code of this color  </td>
+			<td> </td>
+		</tr>
+		<tr>
+			<td> color_type </td>
+			<td> String </td>
+			<td> The name of the color group that this color belongs to  </td>
+			<td> </td>
+		</tr>
+	</table>
+
+
+
+
+	<a name="ColorResource_Example"></a>
+<h3 >Example<a href="#ColorResource_Example" class="wiki-anchor">&para;</a></h3>
+
+
+<pre>
+<code class="json syntaxhl"><span class="CodeRay">{
+    <span class="key"><span class="delimiter">&quot;</span><span class="content">color_id</span><span class="delimiter">&quot;</span></span>:<span class="integer">10</span>,
+    <span class="key"><span class="delimiter">&quot;</span><span class="content">color_name</span><span class="delimiter">&quot;</span></span>:<span class="string"><span class="delimiter">&quot;</span><span class="content">Dark Gray</span><span class="delimiter">&quot;</span></span>,
+    <span class="key"><span class="delimiter">&quot;</span><span class="content">color_code</span><span class="delimiter">&quot;</span></span>:<span class="string"><span class="delimiter">&quot;</span><span class="content">6b5a5a</span><span class="delimiter">&quot;</span></span>,
+    <span class="key"><span class="delimiter">&quot;</span><span class="content">color_type</span><span class="delimiter">&quot;</span></span>:<span class="string"><span class="delimiter">&quot;</span><span class="content">Solid</span><span class="delimiter">&quot;</span></span> 
+}</span></code><br /></pre>
+	
+
+<hr />
+<a name="ColorMethod"></a>
+<a name="ColorMethod_Color"></a>
+<h1 >Color Method<a href="#ColorMethod_Color" class="wiki-anchor">&para;</a></h1>
+
+
+<hr />
+
+
+	<a name="ColorMethod_Get-Color-List"></a>
+<h1 >Get Color List<a href="#ColorMethod_Get-Color-List" class="wiki-anchor">&para;</a></h1>
+
+
+	<p>This method retrieves a list of the colors defined within BrickLink catalog.</p>
+
+
+	<a name="ColorMethod_Request"></a>
+<h2 >Request<a href="#ColorMethod_Request" class="wiki-anchor">&para;</a></h2>
+
+
+	<table>
+		<tr>
+			<th>Method </th>
+			<th>URI </th>
+		</tr>
+		<tr>
+			<td> GET </td>
+			<td> /colors </td>
+		</tr>
+	</table>
+
+
+
+
+	<a name="ColorMethod_-Parameters"></a>
+<h3 >* Parameters<a href="#ColorMethod_-Parameters" class="wiki-anchor">&para;</a></h3>
+
+
+	<p>Do not supply a request parameter with this method.</p>
+
+
+	<a name="ColorMethod_-Request-body"></a>
+<h3 >* Request body<a href="#ColorMethod_-Request-body" class="wiki-anchor">&para;</a></h3>
+
+
+	<p>Do not supply a request body with this method.<br />&nbsp;</p>
+
+
+	<a name="ColorMethod_Response"></a>
+<h2 >Response<a href="#ColorMethod_Response" class="wiki-anchor">&para;</a></h2>
+
+
+	<p>If successful, this method returns a list of <a href="#ColorResource_Color" class="wiki-page">color resource</a> as "data" in the response body.</p>
+
+
+	<a name="ColorMethod_Example"></a>
+<h2 >Example<a href="#ColorMethod_Example" class="wiki-anchor">&para;</a></h2>
+
+
+	<ul>
+	<li>GET /colors
+	<ul>
+	<li>Retrieves a list of colors defined within BrickLink catalog</li>
+	</ul></li>
+	</ul>
+
+
+<hr />
+
+
+	<a name="ColorMethod_Get-Color"></a>
+<h1 >Get Color<a href="#ColorMethod_Get-Color" class="wiki-anchor">&para;</a></h1>
+
+
+	<p>This method retrieves information about a specific color.</p>
+
+
+	<a name="ColorMethod_Request-2"></a>
+<h2 >Request<a href="#ColorMethod_Request-2" class="wiki-anchor">&para;</a></h2>
+
+
+	<table>
+		<tr>
+			<th>Method </th>
+			<th>URI </th>
+		</tr>
+		<tr>
+			<td> GET </td>
+			<td> /colors/{color_id} </td>
+		</tr>
+	</table>
+
+
+
+
+	<a name="ColorMethod_-Parameters-2"></a>
+<h3 >* Parameters<a href="#ColorMethod_-Parameters-2" class="wiki-anchor">&para;</a></h3>
+
+
+	<table>
+		<tr>
+			<th>Parameter Name </th>
+			<th>Value </th>
+			<th>Optional </th>
+			<th>Description </th>
+		</tr>
+		<tr>
+			<td> color_id </td>
+			<td> Integer </td>
+			<td> N</td>
+			<td> The ID of the color to get </td>
+		</tr>
+	</table>
+
+
+
+
+	<a name="ColorMethod_-Request-body-2"></a>
+<h3 >* Request body<a href="#ColorMethod_-Request-body-2" class="wiki-anchor">&para;</a></h3>
+
+
+	<p>Do not supply a request body with this method.<br />&nbsp;</p>
+
+
+	<a name="ColorMethod_Response-2"></a>
+<h2 >Response<a href="#ColorMethod_Response-2" class="wiki-anchor">&para;</a></h2>
+
+
+	<p>If successful, this method returns <a href="#ColorResource_Color" class="wiki-page">color resource</a> as "data" in the response body.</p>
+
+
+	<a name="ColorMethod_Example-2"></a>
+<h2 >Example<a href="#ColorMethod_Example-2" class="wiki-anchor">&para;</a></h2>
+
+
+	<ul>
+	<li>GET /colors/123
+	<ul>
+	<li>Retrieves color #123</li>
+	</ul></li>
+	</ul>
+
+<hr />	
+<a name="Category"></a>
+<a name="Category_Category"></a>
+<h1 >Category<a href="#Category_Category" class="wiki-anchor">&para;</a></h1>
+	
+<hr />
+<a name="CategoryResource"></a>
+<a name="CategoryResource_Category-Resource-Representations"></a>
+<h1 >Category: Resource Representations<a href="#CategoryResource_Category-Resource-Representations" class="wiki-anchor">&para;</a></h1>
+
+
+	<a name="CategoryResource_Category"></a>
+<h2 >Category<a href="#CategoryResource_Category" class="wiki-anchor">&para;</a></h2>
+
+
+	<a name="CategoryResource_Resource"></a>
+<h3 >Resource<a href="#CategoryResource_Resource" class="wiki-anchor">&para;</a></h3>
+
+
+	<table>
+		<tr>
+			<th>Property name </th>
+			<th>Value </th>
+			<th>Description </th>
+			<th>Note </th>
+		</tr>
+		<tr>
+			<td> category_id </td>
+			<td> Integer </td>
+			<td> The ID of the category </td>
+			<td> </td>
+		</tr>
+		<tr>
+			<td> category_name </td>
+			<td> String </td>
+			<td> The name of the category  </td>
+			<td> </td>
+		</tr>
+		<tr>
+			<td> parent_id </td>
+			<td> Integer </td>
+			<td> The ID of the parent category in category hierarchies ( 0 if this category is root ) </td>
+			<td> </td>
+		</tr>
+	</table>
+
+
+
+
+	<a name="CategoryResource_Example"></a>
+<h3 >Example<a href="#CategoryResource_Example" class="wiki-anchor">&para;</a></h3>
+
+
+<pre><code class="json syntaxhl"><span class="CodeRay">{
+    <span class="key"><span class="delimiter">&quot;</span><span class="content">category_id</span><span class="delimiter">&quot;</span></span>:<span class="integer">10</span>,
+    <span class="key"><span class="delimiter">&quot;</span><span class="content">category_name</span><span class="delimiter">&quot;</span></span>:<span class="string"><span class="delimiter">&quot;</span><span class="content">Container</span><span class="delimiter">&quot;</span></span>,
+    <span class="key"><span class="delimiter">&quot;</span><span class="content">parent_id</span><span class="delimiter">&quot;</span></span>:<span class="integer">0</span>
+}
+</span></code></pre>
+
+
+<hr />
+
+
+<a name="CategoryMethod"></a>
+<a name="CategoryMethod_Category"></a>
+<h1 >Category Method<a href="#CategoryMethod_Category" class="wiki-anchor">&para;</a></h1>
+
+
+<hr />
+
+	<a name="CategoryMethod_Get-Category-List"></a>
+<h1 >Get Category List<a href="#CategoryMethod_Get-Category-List" class="wiki-anchor">&para;</a></h1>
+
+
+	<p>This method retrieves a list of the categories defined within BrickLink catalog.</p>
+
+
+	<a name="CategoryMethod_Request"></a>
+<h2 >Request<a href="#CategoryMethod_Request" class="wiki-anchor">&para;</a></h2>
+
+
+	<table>
+		<tr>
+			<th>Method </th>
+			<th>URI </th>
+		</tr>
+		<tr>
+			<td> GET </td>
+			<td> /categories </td>
+		</tr>
+	</table>
+
+
+
+
+	<a name="CategoryMethod_-Parameters"></a>
+<h3 >* Parameters<a href="#CategoryMethod_-Parameters" class="wiki-anchor">&para;</a></h3>
+
+
+	<p>Do not supply a request parameter with this method.</p>
+
+
+	<a name="CategoryMethod_-Request-body"></a>
+<h3 >* Request body<a href="#CategoryMethod_-Request-body" class="wiki-anchor">&para;</a></h3>
+
+
+	<p>Do not supply a request body with this method.<br />&nbsp;</p>
+
+
+	<a name="CategoryMethod_Response"></a>
+<h2 >Response<a href="#CategoryMethod_Response" class="wiki-anchor">&para;</a></h2>
+
+
+	<p>If successful, this method returns a list of <a href="#CategoryResource_Category" class="wiki-page">category resource</a> as "data" in the response body.</p>
+
+
+	<a name="CategoryMethod_Example"></a>
+<h2 >Example<a href="#CategoryMethod_Example" class="wiki-anchor">&para;</a></h2>
+
+
+	<ul>
+	<li>GET /categories
+	<ul>
+	<li>Retrieves a list of categories defined within BrickLink catalog</li>
+	</ul></li>
+	</ul>
+
+
+<hr />
+
+
+	<a name="CategoryMethod_Get-Category"></a>
+<h1 >Get Category<a href="#CategoryMethod_Get-Category" class="wiki-anchor">&para;</a></h1>
+
+
+	<p>This method retrieves information about a specific category.</p>
+
+
+	<a name="CategoryMethod_Request-2"></a>
+<h2 >Request<a href="#CategoryMethod_Request-2" class="wiki-anchor">&para;</a></h2>
+
+
+	<table>
+		<tr>
+			<th>Method </th>
+			<th>URI </th>
+		</tr>
+		<tr>
+			<td> GET </td>
+			<td> /categories/{category_id} </td>
+		</tr>
+	</table>
+
+
+
+
+	<a name="CategoryMethod_-Parameters-2"></a>
+<h3 >* Parameters<a href="#CategoryMethod_-Parameters-2" class="wiki-anchor">&para;</a></h3>
+
+
+	<table>
+		<tr>
+			<th>Parameter Name </th>
+			<th>Value </th>
+			<th>Optional </th>
+			<th>Description </th>
+		</tr>
+		<tr>
+			<td> category_id </td>
+			<td> Integer </td>
+			<td> N</td>
+			<td> The ID of the category to get </td>
+		</tr>
+	</table>
+
+
+
+
+	<a name="CategoryMethod_-Request-body-2"></a>
+<h3 >* Request body<a href="#CategoryMethod_-Request-body-2" class="wiki-anchor">&para;</a></h3>
+
+
+	<p>Do not supply a request body with this method.<br />&nbsp;</p>
+
+
+	<a name="CategoryMethod_Response-2"></a>
+<h2 >Response<a href="#CategoryMethod_Response-2" class="wiki-anchor">&para;</a></h2>
+
+
+	<p>If successful, this method returns <a href="#CategoryResource_Category" class="wiki-page">category resource</a> as "data" in the response body.</p>
+
+
+	<a name="CategoryMethod_Example-2"></a>
+<h2 >Example<a href="#CategoryMethod_Example-2" class="wiki-anchor">&para;</a></h2>
+
+
+	<ul>
+	<li>GET /categories/123
+	<ul>
+	<li>Retrieves category #123</li>
+	</ul></li>
+	</ul>
+
+<hr />
+<a name="PushNotification"></a>
+<a name="PushNotification_Push-Notification"></a>
+<h1 >Push Notification<a href="#PushNotificationMethod_Push-Notification" class="wiki-anchor">&para;</a></h1>
+
+	
+<hr />
+<a name="PushNotificationResource"></a>
+<a name="PushNotificationResource_Push-Notification-Resource-Representations"></a>
+<h1 >Push Notification: Resource Representations<a href="#PushNotificationResource_Push-Notification-Resource-Representations" class="wiki-anchor">&para;</a></h1>
+
+
+	<a name="PushNotificationResource_Notification"></a>
+<h2 >Notification<a href="#PushNotificationResource_Notification" class="wiki-anchor">&para;</a></h2>
+
+
+	<a name="PushNotificationResource_Resource"></a>
+<h3 >Resource<a href="#PushNotificationResource_Resource" class="wiki-anchor">&para;</a></h3>
+
+
+	<table>
+		<tr>
+			<th>Property name </th>
+			<th>Value </th>
+			<th>Description </th>
+			<th>Note </th>
+		</tr>
+		<tr>
+			<td> event_type </td>
+			<td> String </td>
+			<td> The type of the event </td>
+			<td> Order, Message, Feedback </td>
+		</tr>
+		<tr>
+			<td> resource_id </td>
+			<td> Integer </td>
+			<td> The ID of the resource associated with the event </td>
+			<td> </td>
+		</tr>
+		<tr>
+			<td> timestamp </td>
+			<td> Timestamp </td>
+			<td> The time the event occurred </td>
+			<td> </td>
+		</tr>
+	</table>
+
+
+
+
+	<a name="PushNotificationResource_Example"></a>
+<h3 >Example<a href="#PushNotificationResource_Example" class="wiki-anchor">&para;</a></h3>
+
+
+<pre><code class="json syntaxhl"><span class="CodeRay">{
+    <span class="key"><span class="delimiter">&quot;</span><span class="content">event_type</span><span class="delimiter">&quot;</span></span>:<span class="string"><span class="delimiter">&quot;</span><span class="content">Order</span><span class="delimiter">&quot;</span></span>,
+    <span class="key"><span class="delimiter">&quot;</span><span class="content">resource_id</span><span class="delimiter">&quot;</span></span>:<span class="integer">3986441</span>,
+    <span class="key"><span class="delimiter">&quot;</span><span class="content">timestamp</span><span class="delimiter">&quot;</span></span>:<span class="string"><span class="delimiter">&quot;</span><span class="content">2013-12-17T08:20:02.177Z</span><span class="delimiter">&quot;</span></span> 
+}</span></code><br /></pre>	
+
+<hr />
+<a name="PushNotificationMethod"></a>
+<a name="PushNotificationMethod_Push-Notification"></a>
+<h1 >Push Notification Method<a href="#PushNotificationMethod_Push-Notification" class="wiki-anchor">&para;</a></h1>
+
+
+<hr />
+
+
+	<a name="PushNotificationMethod_Get-Notifications"></a>
+<h1 >Get Notifications<a href="#PushNotificationMethod_Get-Notifications" class="wiki-anchor">&para;</a></h1>
+
+
+	<p>This method returns a list of unread push notifications. If you provided callback URLs to get notifications, you don't need to call this method.<br />A notification to be created when:</p>
+
+
+	<ul>
+	<li>Order
+	<ul>
+	<li>You received a new order.</li>
+		<li>Buyer updates an order status.</li>
+		<li>Items of an order are updated (added or deleted). </li>
+	</ul>
+	</li>
+		<li>Message
+	<ul>
+	<li>You received a new message.</li>
+	</ul>
+	</li>
+		<li>Feedback
+	<ul>
+	<li>You received a new feedback or reply</li>
+	</ul></li>
+	</ul>
+
+
+	<p><strong>However, assure that it does not guarantee delivery of all events</strong>.</p>
+
+
+	<a name="PushNotificationMethod_Request"></a>
+<h2 >Request<a href="#PushNotificationMethod_Request" class="wiki-anchor">&para;</a></h2>
+
+
+	<table>
+		<tr>
+			<th>Method </th>
+			<th>URI </th>
+		</tr>
+		<tr>
+			<td> GET </td>
+			<td> /notifications </td>
+		</tr>
+	</table>
+
+
+
+
+	<a name="PushNotificationMethod_-Parameters"></a>
+<h3 >* Parameters<a href="#PushNotificationMethod_-Parameters" class="wiki-anchor">&para;</a></h3>
+
+
+	<p>Do not supply a request parameter with this method.</p>
+
+
+	<a name="PushNotificationMethod_-Request-body"></a>
+<h3 >* Request body<a href="#PushNotificationMethod_-Request-body" class="wiki-anchor">&para;</a></h3>
+
+
+	<p>Do not supply a request body with this method.<br />&nbsp;</p>
+
+
+	<a name="PushNotificationMethod_Response"></a>
+<h2 >Response<a href="#PushNotificationMethod_Response" class="wiki-anchor">&para;</a></h2>
+
+
+	<p>If successful, this method returns a list of <a href="#PushNotificationResource_Notification" class="wiki-page">push notification resource</a>s as "data" in the response body.</p>
+
+
+	<a name="PushNotificationMethod_Example"></a>
+<h2 >Example<a href="#PushNotificationMethod_Example" class="wiki-anchor">&para;</a></h2>
+
+
+	<ul>
+	<li>GET /notifications
+	<ul>
+	<li>Retrieves a list of unread push notifications</li>
+	</ul></li>
+	</ul>
+
+<hr />
+
+</body>
+</html>

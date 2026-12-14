@@ -13,6 +13,8 @@
 | Redis | Documented production worker infrastructure; no custom catalog worker found (prior scan) |
 | Stripe / Adyen SDKs | Declared payment integrations; active payment flow is explicitly disabled (prior scan) |
 
+No BrickLink SDK or HTTP client was found in the inspected manifests or source. BrickLink documentation is reference material only; the requested API surface is to be mocked locally.
+
 ## Internal Dependency Graph
 
 ```text
@@ -36,9 +38,22 @@ apps/backend/src/api/admin/catalog-exceptions/[id]/route.ts
 apps/backend/src/api/middlewares.ts
   -> authenticate("user", ["session", "bearer"]) for catalog exception routes
 
-apps/backend/src/modules/catalog/migrations/
-  -> Medusa MikroORM Migration base
-  -> PostgreSQL tables/indexes
+apps/backend/src/api/storefront/products/route.ts
+  -> api/utils/{tenant-context,tenant-products}.ts
+  -> modules/catalog/service.ts (optional metadata catalog-part enrichment)
+  -> Medusa QUERY/Product module
+
+apps/backend/src/links/tenant-product.ts
+  -> Tenant module linkable.tenant
+  -> Medusa Product module linkable.product
+
+apps/backend/src/admin/routes/catalog-exceptions/page.tsx
+  -> /admin/catalog-exceptions GET and /admin/catalog-exceptions/{id} PATCH
+  -> catalog exception view model
+
+apps/backend/src/migration-scripts/initial-data-seed.ts
+  -> Medusa Product workflows
+  -> inventory item query and inventory-level workflow
 ```
 
 The following internal dependency graph describes broader areas from the prior scan and was not re-verified during this focused run:
@@ -78,7 +93,9 @@ apps/storefront/src/lib/ucp/{mcp,operations}.ts
 - Catalog image rows also store a part number; file bytes remain in configured local storage.
 - Tenant module service composes tenant, invitation and membership models and coordinates seller identity through Medusa auth workflows/provider (prior scan).
 - Product ownership is an explicit Medusa module link (`tenant-product.ts`); catalog reference records are not a substitute for tenant ownership.
+- Current catalog-to-Product enrichment reads the Product metadata key `catalog_part_number`; this is not a declared module link and is not used by the import command to create Products.
 - Storefront region, cart, customer, order and commerce data use Medusa APIs; the catalog importer does not update those records.
+- Baseline seed creates Medusa Products then enumerates inventory items to create inventory levels. The demo Product script does not use catalog records or create the tenant-product association.
 
 ## Notable Dependency Risks
 
@@ -87,3 +104,4 @@ apps/storefront/src/lib/ucp/{mcp,operations}.ts
 - Catalog setup depends on local source files/evidence and optional image-storage configuration; the database setup script's implementation is outside the focused snapshot.
 - Storefront has unit-spec files but no manifest-declared test runner/script; retained from prior scan.
 - Product search indexing has documented missed update events for several pricing and relationship operations; retained from prior scan.
+- BrickLink's documented API terms and exact current endpoint/field contract are not embedded as executable dependencies. The saved legacy reference is not sufficient by itself to establish current live integration behavior.

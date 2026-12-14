@@ -191,5 +191,15 @@ export default defineMiddlewares({
       method: ["PATCH"],
       middlewares: [authenticate("user", ["session", "bearer"])],
     },
+    {
+      matcher: "/admin/mock-bricklink",
+      method: ["GET", "POST"],
+      middlewares: [authenticate("user", ["session", "bearer"])],
+    },
+    {
+      matcher: "/admin/mock-bricklink/{*path}",
+      method: ["POST"],
+      middlewares: [authenticate("user", ["session", "bearer"])],
+    },
   ],
 })

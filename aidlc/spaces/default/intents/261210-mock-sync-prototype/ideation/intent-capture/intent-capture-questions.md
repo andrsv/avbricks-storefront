@@ -190,3 +190,99 @@ Which external source should the first mock API represent? This would be simulat
 - X. Other (please specify)
 
 [Answer]: B, actually you can find the API here. Please download and store the API documentation in the docs of this project so that it's easier available in the future.
+
+## Q16. [Product] Sync direction
+
+You described the platform as authoritative for BrickLink stores and following Bricqer stores. Which direction should the first version simulate? Live marketplace connections remain out of scope unless you choose otherwise.
+
+- A. Simulate platform-to-BrickLink sync: the platform is authoritative and the mock BrickLink endpoint receives updates.
+- B. Simulate Bricqer-to-platform sync: the provider is authoritative and the platform imports updates.
+- C. Simulate both directions with mock APIs only.
+- D. Connect to a real BrickLink store in the first version.
+- E. Not yet defined.
+- X. Other (please specify)
+
+[Answer]: B, actually you can find the API here: https://www.bricklink.com/v3/api.page?page=auth. Please download and store the API documentation in the docs of this project so that it's easier available in the future.
+
+## Q17. [Product] First mock provider and sync flow
+
+Your answers select BrickLink as the first API mock (Q15) and Bricqer-to-platform as the first sync direction (Q16). BrickLink's public API describes BrickLink, not Bricqer. Which should the first in-app test simulate?
+
+- A. Import from BrickLink into the platform using BrickLink's documented API shape; defer Bricqer.
+- B. Import from a generic mock provider into the platform to represent Bricqer; use BrickLink documentation for a later connector.
+- C. Simulate both directions with provider-neutral mock APIs; defer provider-specific behavior.
+- D. Wait for Bricqer's private documentation before choosing the first mock flow.
+- E. Not yet defined.
+- X. Other (please specify)
+
+[Answer]:A
+
+## Q18. [Product] First flow after the master/slave proposal
+
+To reflect your proposal, which should the first test environment demonstrate? This decides whether internal master/slave sync supplements or replaces the previously confirmed BrickLink-shaped import in the first version.
+
+- A. Keep BrickLink import first and capture internal master/slave sync as future exploration.
+- B. Make internal master-to-slave store sync the first flow and defer the BrickLink import.
+- C. Include both internal master/slave sync and the BrickLink import in the first version.
+- D. Not yet defined.
+- X. Other (please specify)
+
+[Answer]: A
+
+## Q19. [Product] Initial store item count
+
+How many items should the first store contain for the initial success check?
+
+- A. 20 items in the first store.
+- B. A different number (please specify).
+- C. Not yet defined.
+- X. Other (please specify)
+
+[Answer]: A. 20 items in the first store.
+
+## Q20. [Product] Future master/slave exploration
+
+Which behaviors should a future internal master/slave model explore?
+
+- A. Role-dependent functions and internal master-to-slave API sync for testing both roles with future integration in mind.
+- B. Not yet defined.
+- X. Other (please specify)
+
+[Answer]: A. A master store has different or unavailable slave functionality, and a slave store has different or unavailable master functionality. An internal API should sync between internal master and slave stores to test both, with a path to connect other solutions later.
+
+## Assumption Confirmation
+
+- Detailed field-level ownership and authority between the platform and external providers remain undecided; the first import does not choose a permanent owner for every field. [assumption] [Q4] [Q18] [Q20]
+
+A. Accept assumptions
+B. Convert to follow-up questions
+
+[Answer]: A. Accept assumptions
+
+## Consolidated Summary Confirmation
+
+- The first release is a retained in-app demo and test environment with a reusable demo user and store, resettable mock data, and mock APIs.
+- You are the final decision maker and tester. You will test as platform owner and as the owner/operator of your first store; you may also invite a few buyers to test the storefront.
+- The shared catalog identifies items, while each store has its own listing and inventory. Start with one store and catalog-linked items; hold unmatched imports for review. Custom store-only items and multi-store operation are future capabilities.
+- The first flow remains a GUI-started mock BrickLink import using BrickLink's documented API shape. Review and confirm the imported data, then create 20 sellable Product records in the demo store and link their listings and inventory. This initial import is independent of the store's eventual master/slave role.
+- Keep live marketplace integrations and writes, scheduled syncing, reservations, payments, and fulfillment out of the first release.
+- Explore internal master/slave store roles later: some functions differ by role, and an internal API could sync between master and slave stores to test both and ease future connections to other solutions.
+- Longer term, you want to explore the platform acting as master for BrickLink stores and as a slave for Bricqer stores. Defer Bricqer integration until its private documentation is available; detailed field-level ownership remains undecided.
+
+Does this all look correct before I generate the artifact?
+
+- Looks correct
+- Request changes
+
+[Answer]: Looks correct
+
+## Q21. [Product] GUI import review and confirmation
+
+How should the first in-app import flow handle mock API results?
+
+- A. Start an import from the GUI through the mock API, then review and confirm the imported data.
+- B. Create Product records immediately without an import review.
+- C. Not yet defined.
+- X. Other (please specify)
+
+[Answer]: A. Start an import from the GUI through the mock API, then review and confirm the imported data.

@@ -4,7 +4,7 @@
 
 - **Language**: TypeScript and JavaScript
 - **Package manager**: npm 11.6.2, npm workspaces; root engine requirement `node >=22.23.4`
-- **Task orchestration**: Turborepo 2.x
+- **Task orchestration**: Turborepo `^2.0.14`
 - **Database**: PostgreSQL via Medusa configuration (`DATABASE_URL`) and the `pg` driver. PostgreSQL 15+ was recorded from the prior README scan; version requirement was not re-verified in this focused run.
 - **Production background infrastructure**: Redis was documented in the prior scan, but no custom catalog worker/job was found.
 
@@ -17,6 +17,7 @@
 - **Admin/UI framework dependencies**: Medusa admin SDK/dashboard/UI and React 19 dependencies
 - **Configuration**: `apps/backend/medusa-config.ts` loads environment values, configures `DATABASE_URL`, and registers auth, tenant and catalog modules
 - **Catalog schema**: Medusa model definitions and timestamped MikroORM migration classes; SQL uses PostgreSQL `timestamptz`, partial indexes and table constraints.
+- **CLI use**: Medusa `exec` scripts implement catalog import, tenant development setup and generic Product seeding; no BrickLink connector dependency is declared.
 
 ## Storefront
 
