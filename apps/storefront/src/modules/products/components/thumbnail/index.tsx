@@ -56,7 +56,10 @@ const ImageOrPlaceholder = ({
     <Image
       src={image}
       alt={alt ?? ""}
-      className="absolute inset-0 object-cover object-center"
+      className={clx("absolute inset-0 object-center", {
+        "object-contain": image.startsWith("/storefront/catalog-images/"),
+        "object-cover": !image.startsWith("/storefront/catalog-images/"),
+      })}
       draggable={false}
       quality={50}
       sizes="(max-width: 576px) 280px, (max-width: 768px) 360px, (max-width: 992px) 480px, 800px"

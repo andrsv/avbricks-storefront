@@ -23,6 +23,7 @@ type CatalogColorInput = {
 
 type CatalogImageAssetInput = {
   part_number: string
+  rebrickable_color_id: number | null
   storage_key: string
   source_url: string
   license: string
@@ -533,9 +534,14 @@ export async function importCatalogSource(
   const imageAssets: CatalogImageAssetInput[] = []
   const imageRows = new Map<string, CsvRow>()
   const partNumbers = new Set(parts.map((part) => part.part_number))
+  const colorIds = new Set(colors.map((color) => color.rebrickable_id))
 
   for (const row of imagesCsv.rows) {
     const partNumber = requiredValue(row, "part_num")
+    const rawRebrickableColorId = requiredValue(row, "rebrickable_color_id")
+    const rebrickableColorId = rawRebrickableColorId
+      ? Number(rawRebrickableColorId)
+      : null
     const storageKey = requiredValue(row, "storage_key")
     const sourceUrl = requiredValue(row, "source_url")
     const license = requiredValue(row, "license")
@@ -583,6 +589,18 @@ export async function importCatalogSource(
         "image source must be the published Rebrickable bulk downloads page",
         ["storage_key", "part_num"],
       )
+    } else if (
+      rawRebrickableColorId &&
+      (!/^\d+$/.test(rawRebrickableColorId) ||
+        !Number.isSafeInteger(rebrickableColorId) ||
+        rebrickableColorId === null ||
+        !colorIds.has(rebrickableColorId))
+    ) {
+      hold(
+        row,
+        "rebrickable_color_id must reference a valid color id from colors.csv",
+        ["storage_key", "part_num"],
+      )
     } else if (!partNumbers.has(partNumber)) {
       const reason = `part_num ${partNumber} is not present in parts.csv`
       unmatchedRows.push({ file: row.file, row: row.row, reason })
@@ -606,6 +624,7 @@ export async function importCatalogSource(
 
       imageAssets.push({
         part_number: partNumber,
+        rebrickable_color_id: rebrickableColorId,
         storage_key: storageKey,
         source_url: sourceUrl,
         license,

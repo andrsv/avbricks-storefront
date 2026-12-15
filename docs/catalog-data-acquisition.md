@@ -31,9 +31,60 @@ catalog-downloads/
 
 `download-manifest.json` records the metadata source URL, retrieval time, archive size and SHA-256, extracted-file hashes, and each color's LDraw URL, retrieval time, archive size, SHA-256, and outcome. Failures are retained for diagnosis and retry. The manifest is acquisition provenance only; it is not a license determination and is not the importer's `catalog-manifest.json`.
 
+## Extracting LDraw images and mapping colors
+
+The optional extractor reads successful `parts_<Rebrickable color ID>.zip`
+archives and writes each matching PNG to
+`catalog-downloads/images/ldraw/<Rebrickable color ID>/<part number>.png`.
+The color ID remains in the storage key, so images for the same part in
+different colors cannot overwrite one another. Only PNG entries whose
+filename matches a part in `parts.csv` are included.
+
+The extractor also obtains Rebrickable's official `color_mappings.csv.gz`
+from `https://cdn.rebrickable.com/media/downloads/color_mappings.csv.gz` when
+`catalog-downloads/color_mappings.csv` is absent, saves the decompressed CSV,
+and produces `bricklink-color-crosswalk.csv`. The crosswalk uses only
+`ext_system=BL` rows marked `is_export_id=True`; ambiguous and unmapped colors
+are explicitly labeled instead of being assigned a guessed BrickLink ID.
+
+Image extraction and import are rights-gated. Before running the extractor,
+create `catalog-downloads/image-rights.json` only after verifying that the
+current terms and attribution apply to every image being extracted:
+
+```json
+{
+  "verified": true,
+  "verified_at": "YYYY-MM-DDTHH:mm:ssZ",
+  "license": "Exact verified permission or license statement",
+  "license_url": "https://...",
+  "attribution": "Exact required attribution",
+  "commercial_use": true
+}
+```
+
+These are required evidence fields, not legal conclusions. The extractor
+refuses missing or incomplete evidence, and it does not invent license text
+or attribution. If rights differ by image or cannot be verified, do not
+extract or publish those images. The extractor verifies archive sizes and
+SHA-256 hashes against `download-manifest.json`, resumes valid existing image
+files, and writes `images.csv`, `bricklink-color-crosswalk.csv`, and
+`ldraw-extraction-report.json` only after a successful pass.
+
+Run from the repository root after the rights evidence is ready:
+
+```powershell
+npm run catalog:extract-images --workspace=@dtc/backend
+```
+
+For a non-default storage location, pass `--image-storage-dir`; that exact
+directory must also be configured as `CATALOG_IMAGE_STORAGE_DIR` in
+`apps/backend/.env` before importing. The default is
+`../../catalog-downloads/images` from the backend working directory and is
+listed in `.env.template`.
+
 ## Metadata files and local import sequence
 
-After metadata acquisition succeeds, inspect the acquisition manifest and verify the downloaded source and applicable metadata terms. Metadata import can proceed independently of LDraw image downloads. The supplied Rebrickable terms copy describes commercial use of catalog/API data in section 5.1 and recommends attribution, but has no retrieval date; record that limitation and do not present it as a legal determination or as image-use permission. Create `catalog-manifest.json` in `catalog-downloads/` from the available metadata provenance and terms evidence. The downloader deliberately does not invent these claims or generate `catalog-manifest.json`. Use the metadata files unchanged:
+After metadata acquisition succeeds, inspect the acquisition manifest and verify the downloaded source and applicable metadata terms. Metadata import can proceed independently of LDraw image downloads. The supplied Rebrickable Terms of Service copy is archived at `docs/references/rebrickable-terms-of-service.md`; it has no recorded retrieval date. The official Downloads page states that its downloads are free for personal and commercial use with acknowledgment of Rebrickable as the data source, and the Terms of Service identifies the LDraw-rendered parts image bundle. These are source statements, not legal advice or a determination for other image sources. Create `catalog-manifest.json` in `catalog-downloads/` from the available metadata provenance and terms evidence. The downloader deliberately does not invent these claims or generate `catalog-manifest.json`. Use the metadata files unchanged:
 
 ### Required files
 
@@ -75,9 +126,9 @@ Image input is optional and remains separate from metadata validation. No image 
 3. Keep the approved image files under the configured `CATALOG_IMAGE_STORAGE_DIR`. Use normalized relative storage keys with PNG, JPEG, or WebP extensions.
 4. Do not use Bricqer gallery images, BrickLink or BrickOwl content, or LEGO-owned photos without written permission.
 
-If current terms or per-file rights cannot be verified, do not extract, copy, register, or publish images; do not add `images.csv`. This downloader does not create image files or an image import manifest. The supplied terms copy has no retrieval date and warns that some catalog images may be LEGO-owned, so downloading an LDraw archive alone is not rights verification. Recheck current terms before any image use. The importer never fetches image files; it only considers operator-provided local files after the required evidence, source URL, format, path, and storage checks pass.
+If current terms or per-file rights cannot be verified, do not extract, copy, register, or publish images; do not add `images.csv`. The catalog downloader does not create image files or an image import manifest; the separate extractor requires `image-rights.json` before it will do so. Use only the official LDraw-rendered part-image archives; the Terms of Service warns that some other catalog images may be LEGO-owned or otherwise separately restricted. The archived terms copy has no retrieval date, so recheck the official source terms before future image use. The importer never fetches image files; it only considers local files after the required evidence, source URL, format, path, and storage checks pass.
 
-`images.csv` must contain `part_num`, `storage_key`, `source_url`, `license`, `license_url`, `attribution`, and `commercial_use`. Set `commercial_use` to `true` only after the checks above. Use `https://rebrickable.com/downloads/` as `source_url`; the importer rejects other source URLs. The importer rejects rows without explicit commercial-use confirmation, attribution, an HTTPS license URL, a matching part, or a file present inside the configured storage directory. It also rejects traversal paths and unsupported image formats.
+`images.csv` must contain `part_num`, `storage_key`, `source_url`, `license`, `license_url`, `attribution`, and `commercial_use`; color-specific rows also include `rebrickable_color_id`. Set `commercial_use` to `true` only after the checks above. Use `https://rebrickable.com/downloads/` as `source_url`; the importer rejects other source URLs. The importer rejects rows without explicit commercial-use confirmation, attribution, an HTTPS license URL, a matching part and color, or a file present inside the configured storage directory. It also rejects traversal paths and unsupported image formats.
 
 The importer validates and records the operator-provided evidence fields, but it cannot determine whether a license statement or permission is legally sufficient. A `commercial_use` value of `true` is not proof by itself. The operator is responsible for verifying current rights and attribution before preparing the local image file and manifest.
 

@@ -2,7 +2,7 @@
 
 ## Overall status
 
-**Build:** Passed. **Focused unit tests:** Passed. **Database-backed integration tests:** Passed after setting the local test role explicitly; all six tests passed. Build and test targets are met.
+**Build:** Passed. **Focused unit tests:** Passed (8 suites, 50 tests). **Database-backed integration tests:** Passed after setting the local test role explicitly; all six tests passed. The catalog-image pipeline is implemented and tested; image extraction and import remain gated on verified rights evidence.
 
 ## Test instruction sets
 
@@ -10,19 +10,21 @@ The active strategy is Minimal. No additional integration, performance, or secur
 
 | Instruction or evidence | Contents |
 |---|---|
-| `build-instructions.md` | Backend build, focused unit suite, PostgreSQL integration command and setup requirements |
-| `test-results.md` | Build and test outcomes, target evidence, and the prior loop-back record |
-| `cross-unit-traceability.md` | Coverage evidence for FR1-FR8 and NFR1-NFR2 |
+| `build-instructions.md` | Backend build, Mock BrickLink and catalog-image unit suites, extractor usage check, PostgreSQL integration command and setup requirements |
+| `test-results.md` | Build and test outcomes, catalog-image rights gate, target evidence, and the prior loop-back record |
+| `cross-unit-traceability.md` | Coverage evidence for FR1-FR8 and NFR1-NFR2, plus the additional user-requested image pipeline |
 
 ## Target Verification Matrix
 
 | Target ID | Source | Expected | Actual | Evidence | Owning Stage | Verdict |
 |---|---|---|---|---|---|---|
 | BUILD-BACKEND | `code-generation-plan.md`, build instructions | Medusa backend and Admin frontend build successfully | Build completed successfully | `npm --prefix apps/backend run build` | `build-and-test` | Met |
-| UNIT-IMPORT | `unit-test-instructions.md` | Five focused suites pass | 5 suites and 32 tests passed | Focused `test:unit` command in `build-instructions.md` | `build-and-test` | Met |
+| UNIT-IMPORT | `unit-test-instructions.md` | Five Mock BrickLink focused suites pass | 5 suites and 32 tests passed | Focused `test:unit` command in `build-instructions.md` | `build-and-test` | Met |
+| UNIT-CATALOG-IMAGES | User-requested image pipeline | Three catalog-image focused suites pass | 3 suites and 18 tests passed; extractor help check passed | Focused `test:unit` and `catalog:extract-images --help` | `build-and-test` | Met |
 | INT-MOCK-BRICKLINK-IMPORT | `unit-test-instructions.md`, integration test | All six database-backed import cases pass | 6 tests passed using the local PostgreSQL role `postgres` | Focused `test:integration:http` command in `build-instructions.md` | `build-and-test` | Met |
 | NFR1-MOCK-ONLY | Requirements NFR1; workflow and route tests | No live BrickLink requests, credentials, or marketplace writes | Local workflow asserts no outbound `fetch`; remote updates stay disabled; integration flows pass | Focused unit and HTTP integration suites | `build-and-test` | Met |
 | NFR2-ATOMIC-BATCH | Requirements NFR2; integration test | Failed selected item leaves no partial commerce or review-state writes | Unowned Product collision triggered rollback; all six integration tests passed | Focused HTTP integration suite | `build-and-test` | Met |
+| IMG-CATALOG-PIPELINE | User request; catalog-image implementation and focused tests | Extractor maps LDraw part PNGs by Rebrickable color, generates the BrickLink color crosswalk, and storefront selection prefers an approved matching-color asset | Catalog extractor, importer, and selection tests passed; extractor help check passed | `build-and-test` | Met |
 | CI-TESTS | Testing Contract | Run selected tests in CI before merge | N/A — the plan runs no CI Pipeline | Stage plan | `build-and-test` | N/A |
 
 The POC testing contract adds no percentage coverage floor. No performance or security target was identified for this stage. The CI target is not applicable because CI Pipeline is not included in this plan.
@@ -33,9 +35,11 @@ The POC testing contract adds no percentage coverage floor. No performance or se
 - **Unit-test-ready:** Yes; all five focused suites passed.
 - **Integration-ready:** Yes; all six database-backed cases passed.
 - **Persistence/atomicity-ready:** Yes; the collision and rollback regression passed.
+- **Catalog-image code-ready:** Yes; extraction, crosswalk, import validation, and color-aware selection tests passed.
+- **Catalog-image data-ready:** Not assessed; no images were extracted or imported because current rights and attribution evidence has not been verified.
 - **Deployment-ready:** Not assessed by this stage.
 
-The first integration attempt used the default Windows account as the PostgreSQL role and failed before database creation. The rerun used `DB_USERNAME=postgres` with `DB_PASSWORD` unset and passed. During cleanup, the test process emitted non-fatal `product-option.deleted` subscriber errors for an undefined `product_id`; the assertions remained green.
+The first integration attempt used the default Windows account as the PostgreSQL role and failed before database creation. The rerun used `DB_USERNAME=postgres` with `DB_PASSWORD` unset and passed. During cleanup, the test process emitted non-fatal `product-option.deleted` subscriber errors for an undefined `product_id`; the assertions remained green. The nullable image-color migration was applied to the verified local database; no image files were extracted, imported, or published.
 
 ## Inputs
 

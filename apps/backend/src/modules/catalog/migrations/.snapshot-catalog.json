@@ -221,6 +221,22 @@
           "enumItems": [],
           "mappedType": "text"
         },
+        "rebrickable_color_id": {
+          "name": "rebrickable_color_id",
+          "type": "integer",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "integer"
+        },
         "storage_key": {
           "name": "storage_key",
           "type": "text",

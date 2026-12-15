@@ -19,6 +19,7 @@ import {
   QueryContext,
 } from "@medusajs/framework/utils"
 import {
+  createProductsWorkflow,
   createSalesChannelsWorkflow,
   createShippingProfilesWorkflow,
   createStockLocationsWorkflow,
@@ -26,10 +27,12 @@ import {
   deleteInventoryItemWorkflow,
   deleteInventoryLevelsWorkflow,
   deleteProductsWorkflow,
+  updateProductsWorkflow,
 } from "@medusajs/medusa/core-flows"
 import type { MatchedMockBricklinkItem } from "../../modules/mock-bricklink/fixture"
 import CatalogModuleService from "../../modules/catalog/service"
 import { CATALOG_MODULE } from "../../modules/catalog"
+import { resolveCatalogProductImageFields } from "../../modules/catalog/product-image-sync"
 import {
   BRICKLINK_TO_REBRICKABLE_COLOR_ID,
   MOCK_BRICKLINK_FIXTURE,
@@ -583,30 +586,40 @@ async function createOwnedGroupProduct(input: {
     })
   })
 
-  const product = await productService.createProducts(
-    {
-      title: `LEGO part ${partNumber}`,
-      handle,
-      description: `Mock BrickLink import for catalog part ${partNumber}.`,
-      status: ProductStatus.PUBLISHED,
-      options: [
+  const metadata = {
+    catalog_part_number: partNumber,
+    catalog_part_id: group.catalog_part_id,
+    catalog_color_id: groupedItems.matches[0].catalog_color_id,
+    mock_bricklink_import: true,
+    mock_bricklink_import_group_id: group.id,
+    mock_bricklink_tenant_id: tenantId,
+    mock_bricklink_unit_price: group.unit_price,
+    mock_bricklink_quantity: groupedItems.quantity,
+  }
+  const catalog = container.resolve<CatalogModuleService>(CATALOG_MODULE)
+  const imageFields = await resolveCatalogProductImageFields(catalog, {
+    metadata,
+  })
+  const { result: [product] } = await createProductsWorkflow(container).run({
+    input: {
+      products: [
         {
-          title: "Condition",
-          values: [group.new_or_used],
+          title: `LEGO part ${partNumber}`,
+          handle,
+          description: `Mock BrickLink import for catalog part ${partNumber}.`,
+          status: ProductStatus.PUBLISHED,
+          options: [
+            {
+              title: "Condition",
+              values: [group.new_or_used],
+            },
+          ],
+          metadata,
+          ...imageFields,
         },
       ],
-      metadata: {
-        catalog_part_number: partNumber,
-        catalog_part_id: group.catalog_part_id,
-        catalog_color_id: groupedItems.matches[0].catalog_color_id,
-        mock_bricklink_import: true,
-        mock_bricklink_import_group_id: group.id,
-        mock_bricklink_tenant_id: tenantId,
-        mock_bricklink_unit_price: group.unit_price,
-        mock_bricklink_quantity: groupedItems.quantity,
-      },
     },
-  )
+  })
   registerCompensation(async () => {
     await deleteProductsWorkflow(container).run({
       input: { ids: [product.id] },
@@ -718,7 +731,7 @@ async function updateOwnedGroupProduct(input: {
 
   const product = await productService.retrieveProduct(
     group.product_id,
-    { relations: ["variants"] },
+    { relations: ["variants", "images"] },
   )
   assertTenantGroupOwnsProduct(product.metadata, tenantId, group.id)
   const variant = product.variants?.[0]
@@ -839,18 +852,34 @@ async function updateOwnedGroupProduct(input: {
   })
 
   const previousMetadata = product.metadata
-  await productService.updateProducts(
-    product.id,
-    {
-      metadata: {
-        ...previousMetadata,
-        mock_bricklink_quantity: groupedItems.quantity,
-      },
+  const catalog = container.resolve<CatalogModuleService>(CATALOG_MODULE)
+  const imageFields = await resolveCatalogProductImageFields(catalog, product)
+  await updateProductsWorkflow(container).run({
+    input: {
+      products: [
+        {
+          id: product.id,
+          metadata: {
+            ...previousMetadata,
+            mock_bricklink_quantity: groupedItems.quantity,
+          },
+          ...(imageFields ?? {}),
+        },
+      ],
     },
-  )
+  })
   registerCompensation(async () => {
-    await productService.updateProducts(product.id, {
-      metadata: previousMetadata,
+    await updateProductsWorkflow(container).run({
+      input: {
+        products: [
+          {
+            id: product.id,
+            metadata: previousMetadata,
+            thumbnail: product.thumbnail ?? null,
+            images: (product.images ?? []).map(({ id, url }) => ({ id, url })),
+          },
+        ],
+      },
     })
   })
   return product.id

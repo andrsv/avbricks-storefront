@@ -20,7 +20,9 @@
     "tenant:dev": "medusa exec ./src/scripts/create-dev-tenant.ts",
     "db:setup": "node scripts/setup-database.mjs",
     "catalog:download": "node scripts/catalog-download.cjs",
+    "catalog:extract-images": "node scripts/extract-ldraw-images.cjs",
     "catalog:import": "medusa exec ./src/scripts/import-catalog.ts",
+    "catalog:sync-product-images": "medusa exec ./src/scripts/sync-catalog-product-images.ts",
     "test:integration:http": "cross-env TEST_TYPE=integration:http NODE_OPTIONS=--experimental-vm-modules jest --silent=false --runInBand --forceExit",
     "test:integration:modules": "cross-env TEST_TYPE=integration:modules NODE_OPTIONS=--experimental-vm-modules jest --silent=false --runInBand --forceExit",
     "test:unit": "cross-env TEST_TYPE=unit NODE_OPTIONS=--experimental-vm-modules jest --silent --runInBand --forceExit"

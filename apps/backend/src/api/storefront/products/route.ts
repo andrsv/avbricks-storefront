@@ -4,13 +4,7 @@ import { CATALOG_MODULE } from "../../../modules/catalog"
 import CatalogModuleService from "../../../modules/catalog/service"
 import { getTenantContext } from "../../utils/tenant-context"
 import { filterTenantProducts } from "../../utils/tenant-products"
-
-type CatalogImage = {
-  id: string
-  part_number: string
-  attribution: string
-  commercial_use: boolean
-}
+import { resolveProductCatalogImage } from "./image-selection"
 
 type ProductRecord = {
   id: string
@@ -65,16 +59,9 @@ const decorateProduct = async (
   catalog: CatalogModuleService,
 ) => {
   const metadata = record(product.metadata)
-  const partNumber = metadata?.catalog_part_number
-  const catalogParts = typeof partNumber === "string"
-    ? await catalog.listCatalogParts({ part_number: [partNumber] })
-    : []
-  const catalogPart = catalogParts[0]
-  const assets = catalogPart
-    ? await catalog.listCatalogImageAssets({ part_number: [catalogPart.part_number] })
-    : []
-  const image = assets.find((asset: CatalogImage) =>
-    asset.commercial_use && Boolean(asset.attribution.trim())
+  const { catalogPart, image } = await resolveProductCatalogImage(
+    catalog,
+    metadata,
   )
   const imports = catalogPart
     ? await catalog.listCatalogImports({ id: [catalogPart.source_import_id] })

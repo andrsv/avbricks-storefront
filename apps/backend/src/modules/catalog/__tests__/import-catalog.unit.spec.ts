@@ -50,6 +50,7 @@ type CatalogImportException = {
 type CatalogImageAsset = {
   id: string
   part_number: string
+  rebrickable_color_id: number | null
   storage_key: string
   source_url: string
   license: string
@@ -295,7 +296,7 @@ test("importsOnlyImagesPresentInConfiguredStorage", async () => {
       ...source,
       imageStorageDirectory: storageDirectory,
       imagesCsv:
-        "part_num,storage_key,source_url,license,license_url,attribution,commercial_use\n3001,catalog/missing.png,https://rebrickable.com/downloads/,Verified commercial permission,https://example.test/license,LDraw,true\n3001,catalog/3001.png,https://rebrickable.com/downloads/,Verified commercial permission,https://example.test/license,LDraw,true\n",
+        "part_num,rebrickable_color_id,storage_key,source_url,license,license_url,attribution,commercial_use\n3001,5,catalog/missing.png,https://rebrickable.com/downloads/,Verified commercial permission,https://example.test/license,LDraw,true\n3001,5,catalog/3001.png,https://rebrickable.com/downloads/,Verified commercial permission,https://example.test/license,LDraw,true\n",
     })
 
     expect(report).toMatchObject({
@@ -306,10 +307,32 @@ test("importsOnlyImagesPresentInConfiguredStorage", async () => {
     expect(report.heldRows).toHaveLength(1)
     expect(report.heldRows[0].file).toBe("images.csv")
     expect(state.images).toHaveLength(1)
-    expect(state.images[0].storage_key).toBe("catalog/3001.png")
+    expect(state.images[0]).toMatchObject({
+      rebrickable_color_id: 5,
+      storage_key: "catalog/3001.png",
+    })
   } finally {
     await rm(storageDirectory, { recursive: true, force: true })
   }
+})
+
+test("holds images that reference an unknown Rebrickable color", async () => {
+  expect(importCatalogSource).toBeDefined()
+  const state = createRepository()
+
+  const report = await importCatalogSource!(state.repository, {
+    ...source,
+    imageStorageDirectory: "C:\\catalog-assets",
+    imagesCsv:
+      "part_num,rebrickable_color_id,storage_key,source_url,license,license_url,attribution,commercial_use\n3001,999,catalog/3001.png,https://rebrickable.com/downloads/,Verified commercial permission,https://example.test/license,LDraw,true\n",
+  })
+
+  expect(report).toMatchObject({ held: 1, rejected: 0 })
+  expect(report.heldRows[0]).toMatchObject({
+    file: "images.csv",
+    reason: "rebrickable_color_id must reference a valid color id from colors.csv",
+  })
+  expect(state.images).toHaveLength(0)
 })
 
 test("holdsMalformedRows", async () => {

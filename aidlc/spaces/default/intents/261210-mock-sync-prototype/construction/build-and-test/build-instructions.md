@@ -25,6 +25,20 @@ Run the focused BrickLink import unit suites from the repository root:
 npm --prefix apps/backend run test:unit -- --runTestsByPath src/modules/mock-bricklink/__tests__/fixture.unit.spec.ts src/modules/mock-bricklink/__tests__/service.unit.spec.ts src/workflows/mock-bricklink-import/__tests__/workflow.unit.spec.ts src/api/admin/mock-bricklink/__tests__/route.unit.spec.ts src/admin/routes/mock-bricklink/__tests__/view-model.unit.spec.ts
 ```
 
+The catalog-image revision adds three focused suites to the same run:
+
+```powershell
+npm --prefix apps/backend run test:unit -- --runTestsByPath src/modules/catalog/__tests__/extract-ldraw-images.unit.spec.ts src/api/storefront/products/__tests__/image-selection.unit.spec.ts src/modules/catalog/__tests__/import-catalog.unit.spec.ts
+```
+
+Confirm extractor usage without touching the downloaded archives:
+
+```powershell
+npm run catalog:extract-images --workspace=@dtc/backend -- --help
+```
+
+Do not run image extraction or catalog image import until current commercial-use, storage/redistribution, and attribution rights are verified and recorded in `catalog-downloads/image-rights.json`. The extractor and import commands can produce or publish image assets; the help command above does not.
+
 ## Database-backed integration test
 
 With the test database configured and reachable, run:
@@ -38,7 +52,7 @@ This suite verifies persisted role and import identity, repeat imports, grouped 
 ## Verification
 
 - Confirm the build exits successfully.
-- Confirm all five focused unit suites pass.
+- Confirm the eight focused unit suites pass (the five Mock BrickLink suites and three catalog-image suites).
 - Confirm the HTTP integration suite initializes its isolated PostgreSQL database and all six tests pass. A database-role or connection setup failure means the persistence and rollback assertions remain unverified.
 
 ## Troubleshooting

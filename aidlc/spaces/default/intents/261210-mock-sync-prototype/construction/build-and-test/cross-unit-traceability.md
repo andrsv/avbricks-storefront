@@ -17,7 +17,17 @@
 | NFR1 | Covered | `code-generation` | N/A — stage-level work | `apps/backend/src/api/admin/mock-bricklink/remote-update/route.ts` |
 | NFR2 | Covered | `code-generation` | N/A — stage-level work | `apps/backend/src/workflows/mock-bricklink-import/__tests__/workflow.unit.spec.ts` |
 
-The traceability check passed with all ten IDs covered and no handed-off or uncovered IDs. The focused PostgreSQL integration suite also passed all six cases, including the rollback and tenant-isolation regressions.
+The traceability check returned `pass: true`, with all ten IDs covered and no handed-off or uncovered IDs. The focused PostgreSQL integration suite also passed all six cases, including the rollback and tenant-isolation regressions.
+
+## Additional user-requested work
+
+The Build and Test revision also added the requested catalog-image pipeline. It is not part of the approved FR1-FR8/NFR1-NFR2 set, so it is tracked as a separate test target rather than attributed to an existing requirement.
+
+| Target | Coverage | Verification evidence | Status |
+|---|---|---|---|
+| `IMG-CATALOG-PIPELINE` | Rights-gated LDraw PNG extraction by Rebrickable color, Rebrickable-to-BrickLink export-color crosswalk, image-import validation, and approved color-matched storefront selection | Three catalog-image unit suites passed; extractor usage check passed | Met |
+
+No LDraw images were extracted or imported: current commercial-use, storage/redistribution, and attribution rights have not been verified and recorded in `catalog-downloads/image-rights.json`.
 
 ## Evidence
 

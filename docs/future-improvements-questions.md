@@ -22,8 +22,8 @@ that the feature is needed.
 5. **Rights-aware image workflow:** Should image assets get a review workflow
    that records per-file permission, attribution, and storage evidence and
    blocks publication until approved?
-   (No image records were imported because the available terms copy does not
-   establish current image rights.)
+   (The current pipeline records source-level rights evidence before extraction
+   and import; per-file differences still need separate review.)
 6. **Authorized image delivery:** Once rights are confirmed, should the
    application create optimized thumbnails, responsive image variants, and
    accessible alt text for approved catalog images?

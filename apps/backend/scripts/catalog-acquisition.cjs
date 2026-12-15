@@ -573,6 +573,8 @@ module.exports = {
   readColorIds,
   replaceFiles,
   requireHttpsUrl,
+  safeZipEntryName,
+  parseCsvRows,
   sha256,
   validateColorArchive,
 }

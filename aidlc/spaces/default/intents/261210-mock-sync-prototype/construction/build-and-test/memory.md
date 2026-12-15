@@ -8,6 +8,7 @@
 ## Deviations
 <!-- example: 2026-05-29T10:14:32Z — skipped the optional caching layer the stage prose suggested; the dataset is small enough that it adds risk -->
 - 2026-12-12T20:28:52Z — Following the approved Build and Test loop-back to Code Generation to replace the unsupported cross-module transaction context and verify the unowned-handle collision path. The current Build and Test gate remains open until the repaired implementation is retested.
+- 2026-12-14T10:56:54Z — Added the requested color-aware, rights-gated LDraw image pipeline during this stage revision. The backend build, eight focused unit suites, and six PostgreSQL integration tests passed; the local nullable-color migration was applied after verifying the localhost database target. Image extraction and import remain unrun because rights and attribution evidence has not been verified.
 
 ## Tradeoffs
 <!-- example: 2026-05-29T10:14:32Z — picked TDD over BDD this run; the team is unit-first and the domain is well-understood -->
