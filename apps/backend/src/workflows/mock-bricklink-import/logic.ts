@@ -3,12 +3,45 @@ import { MedusaError } from "@medusajs/framework/utils"
 
 export type SyncRole = "master" | "slave"
 export type DifferenceField = "unit_price" | "quantity"
+export const REMOVED_FROM_TENANT_REASON =
+  "Removed from tenant storefront by mock BrickLink import"
 
 export type LocalImportValues = {
   product_id: string
-  unit_price: string
-  quantity: number
+  unit_price: string | null
+  quantity: number | null
   currency_code: string
+  managed_by_mock_import?: boolean
+}
+
+export type TenantStoreProductSnapshot = {
+  id: string
+  title: string
+  handle?: string
+  tenant_linked?: boolean
+  catalog_part_id?: string | null
+  catalog_part_number?: string | null
+  catalog_color_id?: string | null
+  new_or_used?: "N" | "U" | null
+  local: LocalImportValues | null
+  managed_by_mock_import: boolean
+}
+
+export type InternalStoreProduct = {
+  id: string
+  status?: string
+  tenant_link?: { tenant_id?: string } | null
+  sales_channels?: Array<{ id?: string }>
+}
+
+export type LocalOnlyProductReview = {
+  inventory_id: string
+  product_id: string
+  title: string
+  handle?: string
+  local: LocalImportValues | null
+  selected: boolean
+  shared_channel_only: boolean
 }
 
 export type MockImportReviewRow = {
@@ -35,6 +68,8 @@ export type ImportStateRecord = {
   product_id: string | null
   group_id?: string | null
   storage_position?: string | null
+  removed_tenant_link?: boolean
+  removed_sales_channel_id?: string | null
 }
 
 export type GroupedMockImport = {
@@ -104,6 +139,22 @@ export function assertTenantGroupOwnsProduct(
   }
 }
 
+export function filterInternalStoreProducts<T extends InternalStoreProduct>(
+  products: T[],
+  tenantId: string,
+  salesChannelId: string,
+): T[] {
+  return products.filter(
+    (product) =>
+      product.status === "published" &&
+      product.sales_channels?.some(
+        (salesChannel) => salesChannel.id === salesChannelId,
+      ) &&
+      (!product.tenant_link?.tenant_id ||
+        product.tenant_link.tenant_id === tenantId),
+  )
+}
+
 export function getRoleRecommendation(role: SyncRole) {
   if (role === "master") {
     return {
@@ -164,6 +215,107 @@ export function buildMockImportReview(
       differences,
     }
   })
+}
+
+export function localProductInventoryId(productId: string) {
+  return `local-product:${productId}`
+}
+
+export function getDefaultMockImportSelection(item: MockImportReviewRow) {
+  return (
+    !item.disabled_reason &&
+    (!item.local ||
+      (item.local.managed_by_mock_import === true &&
+        item.differences.length > 0))
+  )
+}
+
+export function reconcileTenantProducts(
+  matchedItems: MatchedMockBricklinkItem[],
+  states: ImportStateRecord[],
+  products: TenantStoreProductSnapshot[],
+) {
+  const statesByInventoryId = new Map(
+    states.map((state) => [state.inventory_id, state]),
+  )
+  const productsById = new Map(products.map((product) => [product.id, product]))
+  const remoteConditionsByIdentity = new Map<string, Set<"N" | "U">>()
+  for (const match of matchedItems) {
+    if (!match.catalog_part_id || !match.catalog_color_id) {
+      continue
+    }
+    const identity = JSON.stringify([
+      match.catalog_part_id,
+      match.catalog_color_id,
+    ])
+    const conditions = remoteConditionsByIdentity.get(identity) ?? new Set()
+    conditions.add(match.source.new_or_used)
+    remoteConditionsByIdentity.set(identity, conditions)
+  }
+
+  const matchedProductIds = new Set<string>()
+  const localValuesByInventoryId = new Map<string, LocalImportValues>()
+  const productByIdentity = new Map<string, TenantStoreProductSnapshot>()
+
+  for (const match of matchedItems) {
+    if (!match.catalog_part_id || !match.catalog_color_id) {
+      continue
+    }
+    const inventoryId = String(match.source.inventory_id)
+    const stateProduct = productsById.get(
+      statesByInventoryId.get(inventoryId)?.product_id ?? "",
+    )
+    const identity = JSON.stringify([
+      match.catalog_part_id,
+      match.catalog_color_id,
+      match.source.new_or_used,
+    ])
+    const product =
+      stateProduct ??
+      productByIdentity.get(identity) ??
+      products.find((candidate) => {
+        const partMatches =
+          candidate.catalog_part_id
+            ? candidate.catalog_part_id === match.catalog_part_id
+            : candidate.catalog_part_number === match.source.item.no
+        const colorMatches =
+          candidate.catalog_color_id === match.catalog_color_id
+        const pairIdentity = JSON.stringify([
+          match.catalog_part_id,
+          match.catalog_color_id,
+        ])
+        const hasSingleRemoteCondition =
+          remoteConditionsByIdentity.get(pairIdentity)?.size === 1
+        const conditionMatches =
+          candidate.new_or_used === match.source.new_or_used ||
+          (candidate.new_or_used == null && hasSingleRemoteCondition)
+        return partMatches && colorMatches && conditionMatches
+      })
+
+    if (!product) {
+      continue
+    }
+    matchedProductIds.add(product.id)
+    productByIdentity.set(identity, product)
+    if (product.local) {
+      localValuesByInventoryId.set(inventoryId, product.local)
+    }
+  }
+
+  return {
+    localValuesByInventoryId,
+    localOnlyProducts: products
+      .filter((product) => !matchedProductIds.has(product.id))
+      .map((product) => ({
+        inventory_id: localProductInventoryId(product.id),
+        product_id: product.id,
+        title: product.title,
+        handle: product.handle,
+        local: product.local,
+        selected: true,
+        shared_channel_only: !product.tenant_linked,
+      })),
+  }
 }
 
 export function getSelectedImportableItems<T extends {

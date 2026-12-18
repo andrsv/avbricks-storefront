@@ -6,8 +6,12 @@ import {
 import {
   assertProductHandleAvailable,
   buildMockImportReview,
+  filterInternalStoreProducts,
+  getDefaultMockImportSelection,
   getRoleRecommendation,
   getSelectedImportableItems,
+  localProductInventoryId,
+  reconcileTenantProducts,
   runCompensableBatch,
   type MockBricklinkImportRun,
   type ImportRunUpdate,
@@ -112,6 +116,135 @@ test("returns only selected catalog-matched records for local updates", () => {
   )
 
   expect(selected).toEqual([matchedItems[0]])
+})
+
+test("matches tenant products to remote items and identifies local-only products", () => {
+  const reconciliation = reconcileTenantProducts(
+    matchedItems.slice(0, 1),
+    [
+      {
+        inventory_id: "100001",
+        selected: false,
+        disabled_reason: null,
+        catalog_part_id: "catalog_3001",
+        product_id: "prod_1",
+      },
+    ],
+    [
+      {
+        id: "prod_1",
+        title: "Brick 2 x 4",
+        catalog_part_id: "catalog_3001",
+        catalog_color_id: "color_0",
+        new_or_used: "N",
+        managed_by_mock_import: true,
+        local: {
+          product_id: "prod_1",
+          unit_price: "0.10",
+          quantity: 3,
+          currency_code: "eur",
+          managed_by_mock_import: true,
+        },
+      },
+      {
+        id: "prod_shirt",
+        title: "T-shirt",
+        handle: "t-shirt",
+        managed_by_mock_import: false,
+        local: null,
+      },
+    ],
+  )
+
+  expect(reconciliation.localValuesByInventoryId.get("100001")).toMatchObject({
+    product_id: "prod_1",
+    unit_price: "0.10",
+  })
+  expect(reconciliation.localOnlyProducts).toEqual([
+    {
+      inventory_id: localProductInventoryId("prod_shirt"),
+      product_id: "prod_shirt",
+      title: "T-shirt",
+      handle: "t-shirt",
+      local: null,
+      selected: true,
+      shared_channel_only: true,
+    },
+  ])
+})
+
+test("includes channel-only products but excludes other tenants and channels", () => {
+  const products = filterInternalStoreProducts(
+    [
+      {
+        id: "prod_shirt",
+        status: "published",
+        sales_channels: [{ id: "default_channel" }],
+      },
+      {
+        id: "prod_owned",
+        status: "published",
+        tenant_link: { tenant_id: "tenant_a" },
+        sales_channels: [{ id: "default_channel" }],
+      },
+      {
+        id: "prod_other_tenant",
+        status: "published",
+        tenant_link: { tenant_id: "tenant_b" },
+        sales_channels: [{ id: "default_channel" }],
+      },
+      {
+        id: "prod_other_channel",
+        status: "published",
+        sales_channels: [{ id: "another_channel" }],
+      },
+      {
+        id: "prod_draft",
+        status: "draft",
+        sales_channels: [{ id: "default_channel" }],
+      },
+    ],
+    "tenant_a",
+    "default_channel",
+  )
+
+  expect(products.map((product) => product.id)).toEqual([
+    "prod_shirt",
+    "prod_owned",
+  ])
+})
+
+test("defaults remote additions and mock-managed differences to selected", () => {
+  const [remoteItem] = matchedItems
+  const newProductRow = buildMockImportReview(
+    [remoteItem],
+    [],
+    new Map(),
+  )[0]
+  const managedExistingRow = buildMockImportReview(
+    [remoteItem],
+    [],
+    new Map([
+      [
+        String(remoteItem.source.inventory_id),
+        {
+          product_id: "prod_1",
+          unit_price: "0.10",
+          quantity: 3,
+          currency_code: "eur",
+          managed_by_mock_import: true,
+        },
+      ],
+    ]),
+  )[0]
+  const manuallyManagedExistingRow = {
+    ...managedExistingRow,
+    local: { ...managedExistingRow.local!, managed_by_mock_import: false },
+  }
+
+  expect(getDefaultMockImportSelection(newProductRow)).toBe(true)
+  expect(getDefaultMockImportSelection(managedExistingRow)).toBe(true)
+  expect(getDefaultMockImportSelection(manuallyManagedExistingRow)).toBe(false)
 })
 
 function createRun(): MockBricklinkImportRun {

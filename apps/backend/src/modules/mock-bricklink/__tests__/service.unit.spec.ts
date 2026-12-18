@@ -15,6 +15,8 @@ type ImportItem = {
   selected: boolean
   disabled_reason: string | null
   product_id: string | null
+  removed_tenant_link: boolean
+  removed_sales_channel_id: string | null
 }
 
 function createService(overrides: object) {
@@ -43,6 +45,8 @@ function makeItem(
     selected: true,
     disabled_reason: null,
     product_id: "prod_imported",
+    removed_tenant_link: false,
+    removed_sales_channel_id: null,
     ...overrides,
   }
 }
@@ -224,6 +228,35 @@ test("selection ignores disabled items and updates only the requested tenant", a
   expect(update).toHaveBeenNthCalledWith(
     2,
     { id: unmatched.id, selected: false },
+    expect.anything(),
+  )
+})
+
+test("restores removed ownership and sales-channel relation state on rollback", async () => {
+  const removed = makeItem("tenant_a", "local-product:prod_shirt", {
+    removed_tenant_link: false,
+    removed_sales_channel_id: "sc_default",
+  })
+  const update = jest.fn<
+    (value: Partial<ImportItem>) => Promise<Partial<ImportItem>>
+  >(async (value) => ({ ...removed, ...value }))
+  const service = createService({
+    listMockBricklinkImportItems: jest
+      .fn<() => Promise<ImportItem[]>>()
+      .mockResolvedValue([removed]),
+    updateMockBricklinkImportItems: update,
+  })
+
+  await service.restoreImportItems("tenant_a", [removed.inventory_id], [
+    removed,
+  ])
+
+  expect(update).toHaveBeenCalledWith(
+    expect.objectContaining({
+      id: removed.id,
+      removed_tenant_link: false,
+      removed_sales_channel_id: "sc_default",
+    }),
     expect.anything(),
   )
 })

@@ -16,15 +16,26 @@ export type MockBricklinkReviewRecord = {
   selected: boolean
   local: {
     product_id: string
-    unit_price: string
-    quantity: number
+    unit_price: string | null
+    quantity: number | null
     currency_code: string
+    managed_by_mock_import?: boolean
   } | null
   differences: Array<{
     field: "unit_price" | "quantity"
     source_value: string | number
     local_value: string | number | null
   }>
+}
+
+export type MockBricklinkLocalProductRecord = {
+  inventory_id: string
+  product_id: string
+  title: string
+  handle?: string
+  local: MockBricklinkReviewRecord["local"]
+  selected: boolean
+  shared_channel_only: boolean
 }
 
 export type MockBricklinkRole = "master" | "slave"
@@ -43,6 +54,7 @@ export function toMockBricklinkViewModel(
   items: MockBricklinkReviewRecord[],
   role: MockBricklinkRole,
   runs: MockBricklinkRunRecord[] = [],
+  localProducts: MockBricklinkLocalProductRecord[] = [],
 ) {
   const recommendation =
     role === "master"
@@ -112,8 +124,14 @@ export function toMockBricklinkViewModel(
       selected: records.every((record) => record.selected),
       local,
       differences,
+      kind: first.disabled_reason
+        ? ("disabled" as const)
+        : local
+          ? ("existing" as const)
+          : ("add" as const),
       canSelect: Boolean(first.catalog_part_id) &&
-        records.every((record) => !record.disabled_reason),
+        records.every((record) => !record.disabled_reason) &&
+        (!local || local.managed_by_mock_import === true),
       differenceFields: differences.map((difference) => difference.field),
       disabledReason: records.find((record) => record.disabled_reason)
         ?.disabled_reason ?? null,
@@ -126,6 +144,15 @@ export function toMockBricklinkViewModel(
     storeUpdateEnabled: true,
     remoteUpdateEnabled: false,
     rows,
+    addRows: rows.filter((row) => row.kind === "add"),
+    existingRows: rows.filter((row) => row.kind === "existing"),
+    disabledRows: rows.filter((row) => row.kind === "disabled"),
+    localOnlyRows: localProducts.map((product) => ({
+      ...product,
+      inventory_ids: [product.inventory_id],
+      kind: "remove" as const,
+      canSelect: true,
+    })),
     runs: runs.map((run) => ({
       ...run,
       progress: `${run.completed_count}/${run.selected_count}`,

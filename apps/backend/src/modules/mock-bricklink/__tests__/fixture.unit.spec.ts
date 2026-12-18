@@ -20,9 +20,9 @@ const catalogColors = Object.values(BRICKLINK_TO_REBRICKABLE_COLOR_ID).map(
   }),
 )
 
-test("provides 20 BrickLink-shaped records with stable inventory identities", () => {
-  expect(MOCK_BRICKLINK_FIXTURE).toHaveLength(20)
-  expect(new Set(MOCK_BRICKLINK_FIXTURE.map((item) => item.inventory_id)).size).toBe(20)
+test("provides 22 BrickLink-shaped records with stable inventory identities", () => {
+  expect(MOCK_BRICKLINK_FIXTURE).toHaveLength(22)
+  expect(new Set(MOCK_BRICKLINK_FIXTURE.map((item) => item.inventory_id)).size).toBe(22)
 
   for (const item of MOCK_BRICKLINK_FIXTURE) {
     expect(item.inventory_id).toEqual(expect.any(Number))
@@ -37,10 +37,19 @@ test("provides 20 BrickLink-shaped records with stable inventory identities", ()
   }
 })
 
-test("matches exactly 19 catalog parts and maps BrickLink colors explicitly", () => {
+test("includes two additional parts with available color-specific catalog images", () => {
+  expect(
+    MOCK_BRICKLINK_FIXTURE.filter((item) => [100020, 100021].includes(item.inventory_id)),
+  ).toMatchObject([
+    { inventory_id: 100020, item: { no: "3009" }, color_id: 11 },
+    { inventory_id: 100021, item: { no: "3622" }, color_id: 39 },
+  ])
+})
+
+test("matches exactly 21 catalog parts and maps BrickLink colors explicitly", () => {
   const matched = matchMockBricklinkFixture(catalogParts, catalogColors)
 
-  expect(matched.filter((item) => !item.disabled_reason)).toHaveLength(19)
+  expect(matched.filter((item) => !item.disabled_reason)).toHaveLength(21)
   expect(matched.filter((item) => item.disabled_reason)).toHaveLength(1)
   expect(matched[0]).toMatchObject({
     catalog_part_id: "catalog_3001",

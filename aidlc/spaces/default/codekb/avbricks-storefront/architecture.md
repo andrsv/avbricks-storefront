@@ -2,125 +2,112 @@
 
 ## System Overview
 
-The repository is an npm/Turborepo monorepo with a Medusa v2 backend and a Next.js storefront. The backend registers custom tenant and catalog modules; file-based routes and middleware enforce Admin authentication and host-derived tenant context. The Rebrickable catalog importer parses operator-supplied CSV/manifest content and writes reference records through the catalog module. The storefront signs the request host and forwards it to tenant-aware backend endpoints.
-
-The focused scan found no BrickLink mock service, import workflow, or GUI-started importer. The current data path ends at catalog reference records. Sellable Products, tenant ownership and inventory use Medusa commerce records and the tenant-product link independently.
+The focused implementation is a Medusa backend and Next.js storefront. A catalog module imports reference metadata; a distinct mock-BrickLink module stores selected fixture rows, group identities, and import runs. An Admin route/UI invokes a workflow that matches the fixed fixture to catalog records, reconciles existing Products, and applies local Product/inventory changes. The shopper cart uses the storefront's Medusa cart actions.
 
 ## Architectural Style
 
-Modular monolith with a separate web frontend. The backend is one Medusa application using custom modules, workflows, middleware and file-based REST routes. The storefront is a separate Next.js app. No Bricqer service, distributed job worker implementation, or catalog acquisition service was found in the prior broader scan.
+Modular commerce application with a separately routed storefront. The backend uses Medusa modules, workflows, Admin APIs, Product/Inventory/Pricing services, and module links. This scan does not re-verify the repository's full deployment topology or all application modules.
 
 ## Component Relationships
 
 ```mermaid
 flowchart LR
-  Operator["Operator / local Rebrickable files"] --> ImportCLI["Medusa catalog import CLI"]
-  ImportCLI --> Importer["CSV and manifest validator"]
-  Importer --> CatalogService["Catalog module service"]
-  CatalogService --> CatalogDB["PostgreSQL catalog reference records"]
-  Admin["Platform administrator"] --> AdminUI["Catalog exception Admin page"]
-  AdminUI --> ExceptionAPI["Authenticated exception routes"]
-  ExceptionAPI --> CatalogService
-  ProductAdmin["Medusa Product administration / core workflows"] --> Product["Medusa Product and variants"]
-  Product --> TenantLink["Tenant-to-Product module link"]
-  CatalogService -. "no Product creation or explicit catalog link" .-> Product
-  Storefront["Next.js storefront"] --> TenantAPI["Signed-host tenant API"]
-  TenantAPI --> TenantLink
-  TenantAPI --> Product
-  TenantAPI -. "optional metadata.catalog_part_number lookup" .-> CatalogService
-  Storefront --> UCP["UCP REST / MCP routes"]
-  UCP --> TenantAPI
-  Product --> Inventory["Medusa inventory items and levels"]
+  CSV["Local catalog CSV inputs"] --> Importer["Catalog importer"]
+  Categories["part_categories.csv"] --> Importer
+  Parts["parts.csv"] --> Importer
+  Importer --> Catalog["Catalog module: parts, colors, imports"]
+  AdminUI["Admin mock-import UI"] --> AdminAPI["Authenticated Admin API"]
+  AdminAPI --> Workflow["Mock import workflow"]
+  Fixture["Fixed local BrickLink fixture"] --> Workflow
+  Catalog --> Workflow
+  Workflow --> ImportState["Mock import item/group/run records"]
+  Workflow --> Product["Medusa Products and variants"]
+  Workflow --> Inventory["Medusa inventory levels"]
+  Workflow --> TenantLink["Tenant and sales-channel links"]
+  Shopper["Shopper"] --> Storefront["Next.js storefront"]
+  Storefront --> CartUI["Product actions and cart quantity UI"]
+  CartUI --> CartActions["Storefront cart server actions"]
+  CartActions --> MedusaCart["Medusa cart APIs"]
 ```
 
-Text fallback: the existing CLI imports Rebrickable reference metadata and its Admin page handles held-row review. Product/variant and inventory creation is a separate Medusa core path; a tenant association is an explicit module link. The storefront filters by that link and may look up a part from the Product metadata string. UCP REST/MCP routes reuse storefront catalog/cart operations (retained from the prior scan, not re-verified here). There is no current BrickLink mock import or direct catalog-to-Product link.
+Text fallback: the catalog import supplies reference records. The authenticated Admin UI requests preview/selection/confirmation through a backend workflow. The workflow applies groups as local Products and inventory and links them to tenant/sales channel. Shopper cart actions call Medusa cart endpoints; the quantity UI does not currently derive its cap from inventory.
 
 ## Data Flow
 
-1. An operator obtains source files outside the application, verifies terms and supplies `catalog-manifest.json`.
-2. The existing `catalog:import` command reads parts, colors and category CSVs; it reads `images.csv` only when present and requires image storage configuration.
-3. The importer validates source evidence and rows, calculates a digest/version, creates import provenance and held exceptions, then creates or updates catalog parts, colors and permitted image references through a shared transaction context.
-4. An authenticated Admin can list held exceptions and reject one, or resolve it after a later import accepts the corrected source key. Each disposition records actor, action, timestamp and resulting status.
-5. Medusa seed scripts independently create example Products and inventory levels. The `tenant-product` module link is the tenant association used by the tenant-scoped storefront route.
-6. The current request flow signs the incoming storefront host, resolves the active tenant, filters to published tenant-linked Products, and enriches a Product using the optional `metadata.catalog_part_number` value.
-
-The intent's future mock flow (mock API response → review/confirm → 20 catalog-linked local Products/listings/inventory) has no implementation in the scanned repository and is not depicted as a current transaction.
+1. The catalog importer parses category rows into an ID-to-name map, requires `parts.csv` fields `part_num`, `name`, and `part_cat_id`, and holds rows whose category is missing, ambiguous, or not present. Accepted records persist `part_number`, `category_id`, and `category_name`.
+2. The fixed mock fixture contains item number, BrickLink color ID, quantity, unit price, and condition. Matching uses catalog `part_number` and a BrickLink-to-Rebrickable color mapping.
+3. During confirmation, selected source items are grouped by tenant, catalog part ID, color ID, condition, and unit price. Quantities in a group are summed.
+4. The workflow creates or updates local Products, variants, inventory items/levels, prices, and tenant/sales-channel links. The Product metadata carries catalog part/color identity and import group metadata. Product category assignment is not present in the inspected creation payload.
+5. Cart quantity changes invoke `updateLineItem` with the selected quantity. Medusa validates inventory; the scanned code does not establish the cause of the user-reported error.
 
 ## Key Design Decisions
 
-- Catalog records are separate from tenant inventory and price; catalog import does not modify commerce stock or price.
-- Provenance is stored per import. Natural keys are used for repeat upserts.
-- Invalid, ambiguous and unmatched source rows are held rather than published; exception review cannot bypass row/source validation.
-- Images are optional and separate, with explicit commercial-use, attribution, HTTPS license URL and storage-path checks.
-- Import source acquisition and current legal sufficiency remain operator responsibilities.
-- `CatalogModuleService.importCatalog` injects transaction context; importer write operations share that context.
-- The inspected catalog models/migrations use text identifiers for provenance/association and do not declare foreign-key relations.
-- The `Tenant`-to-`Product` module link is explicit; catalog-to-Product is currently only an optional metadata-string convention. The separation preserves global reference data independently of tenant listings but gives that metadata lookup no relational integrity. A formal catalog/Product link is an alternative with stronger integrity and added module/schema coupling; no implementation choice was made in this scan.
-- Security/compliance implications: current Admin exception routes authenticate a Medusa user and require an actor ID; storefront Product data is tenant-filtered. A mock flow should remain local and deterministic, avoid handling real BrickLink credentials, and keep marketplace writes and live calls out of scope. Current API terms and field details require verification before any real connector.
+- Catalog metadata is separate from sellable commerce records. This limits import side effects but requires explicit mapping when creating Products.
+- Mock import is local and fixed-fixture-only; remote BrickLink updates are rejected. This avoids live credentials and marketplace writes in the inspected flow.
+- Group identity includes color, condition, and price, so distinct values create different group identities. An alternative is grouping by part number into one Product with color variants; this requires a different identity and Product/variant modeling. A third approach is to keep one Product per color/condition/price group and expose those as separate listings. This scan records current behavior and does not choose between future designs.
+- Category data is validated and persisted on catalog reference parts, but is not loaded by `loadCatalogMatches` or applied in the mock Product payload. Propagating catalog category to storefront Product categories is a separate mapping decision.
+- Product and stock operations use Medusa services/workflows and are accompanied by compensation callbacks in the mock import workflow.
+- Security boundary: Admin endpoints require an authenticated Medusa user; tenant identity is resolved to the configured demo tenant. Remote updates are disabled.
 
 ## Improvement Opportunities
 
-- Add a deterministic BrickLink-shaped mock API and an Admin-started review/confirm path only as specified by the active intent; this is absent from the source.
-- Define and validate the crosswalk from BrickLink item/lot fields to catalog reference rows, Product variants, tenant listing links and Medusa inventory.
-- Preserve the boundary between imported reference data and store-specific sellable records; ensure review/confirmation and Product creation are separate auditable operations.
-- Add scheduled official-source acquisition only after source terms/permissions and source version behavior are verified.
-- Document the migration discovery/execution sequence, production database provisioning, backup and rollback policy; the `db:setup` target implementation was outside this scan snapshot.
-- Consider recording a digest for the complete acquisition manifest/evidence bundle, not just the input CSV strings, and retain immutable source files according to policy.
-- Implement explicit rollback/recovery controls for catalog publication and document their limits.
-- Add a real scheduler/worker with retries and observability only after a supported official acquisition mechanism exists.
-- Broader tenant, search, price-index and storefront opportunities are retained from the prior scan and are outside the current deep scope.
+- Requirements should settle whether a part number represents one Product with color variants or multiple color-specific Products; account for condition and price differences in the chosen identity.
+- Define whether catalog categories should become Medusa Product categories, remain reference-only, or be presented as storefront facets.
+- Retrieve and expose accurate available inventory through a supported Medusa contract; distinguish stock available for a variant from requested cart quantity.
+- Replace the fixed cart selector with a quantity interaction aligned to agreed stock and validation behavior. Preserve server-side inventory checks.
+- Add targeted regression coverage for repeated part numbers across colors, category mapping, inventory availability and cart quantity rejection/acceptance.
 
 ## Interaction Diagrams
 
-### Existing metadata import and exception review
+### Mock fixture confirmation
 
 ```mermaid
 sequenceDiagram
-  actor Operator
-  participant CLI as import-catalog script
-  participant Parser as catalog importer
-  participant Service as catalog module service
-  participant DB as PostgreSQL
   actor Admin
-  participant API as Admin exception routes
-  participant UI as Admin exception page
-  Operator->>CLI: Run with local Rebrickable source files
-  CLI->>CLI: Read CSV files and manifest
-  CLI->>Service: importCatalog(source)
-  Service->>Parser: Validate and map rows
-  Parser->>Service: Accepted rows and held-row details
-  Service->>DB: Persist provenance, exceptions and catalog upserts in transaction
-  Service-->>CLI: Import report
-  CLI-->>Operator: Log report
-  Admin->>UI: Open held exception list
-  UI->>API: GET held exceptions
-  Admin->>UI: Reject or resolve a held row
-  UI->>API: PATCH action
-  API->>Service: Review with authenticated actor ID
-  Service->>DB: Update held status/count and append review record
-  API-->>UI: Updated exception
+  participant UI as Admin mock-import page
+  participant API as Authenticated Admin API
+  participant Flow as Mock import workflow
+  participant Catalog as Catalog module
+  participant Commerce as Product and inventory services
+  Admin->>UI: Preview and select fixture items
+  UI->>API: GET preview / POST selection
+  API->>Flow: Run tenant-scoped preview/selection
+  Flow->>Catalog: Match part number and color
+  Catalog-->>Flow: Matching reference records
+  Admin->>UI: Confirm selected changes
+  UI->>API: POST confirm
+  API->>Flow: Run confirmation
+  Flow->>Flow: Group by part, color, condition, price
+  Flow->>Commerce: Create/update Product, variant, stock and price
+  Flow-->>UI: Import run result
 ```
 
-Text fallback: the operator explicitly starts the existing Rebrickable import; the script loads local files; the service delegates validation and persistence; invalid rows are held and reported. The Admin page lists held exceptions and posts reject/resolve actions; resolution requires a later accepted import. The code has no automated schedule.
+Text fallback: Admin previews and selects fixture rows, then confirms. The workflow matches catalog references and creates or updates local commerce records grouped by the current identity fields.
 
-### Existing tenant-scoped Product request
+### Cart quantity change
 
 ```mermaid
 sequenceDiagram
   actor Shopper
-  participant Web as Next.js middleware
-  participant API as Medusa middleware and storefront route
-  participant Tenant as Tenant module
-  participant Product as Medusa Product and tenant link
-  participant Catalog as Catalog module
-  Shopper->>Web: Request with storefront Host
-  Web->>Web: HMAC-sign host
-  Web->>API: Forward signed host
-  API->>Tenant: Resolve active tenant by signed host
-  API->>Product: Query tenant-associated published products
-  API->>Catalog: Optional metadata.catalog_part_number enrichment
-  API-->>Web: Tenant-filtered Product response
-  Web-->>Shopper: Render Product detail
+  participant UI as Cart item component
+  participant Action as Storefront cart action
+  participant API as Medusa cart API
+  participant Inventory as Medusa inventory validation
+  Shopper->>UI: Select a quantity
+  UI->>Action: updateLineItem(lineId, quantity)
+  Action->>API: Update cart line item
+  API->>Inventory: Validate required inventory
+  Inventory-->>API: Accept or reject quantity
+  API-->>Action: Cart response or error
+  Action-->>UI: Refresh cart or show error
 ```
 
-Text fallback: the signed host resolves tenant context; the route returns only published Products linked to that tenant and may add catalog attributes from a Product metadata key. It does not create Products, listings or inventory.
+Text fallback: the UI submits the selected quantity through a server action to Medusa. Inventory validation occurs server-side; the UI currently limits selection to 10 and does not display a verified available count.
+
+## Prior Architecture Findings Preserved
+
+The stale CodeKB described the broader system as a modular monolith with a separate web frontend: one Medusa backend with custom tenant/catalog modules, workflows, middleware, and file-based routes, plus a Next.js storefront. It recorded tenant host signing, tenant Product links, and optional catalog enrichment through Product metadata `catalog_part_number`. That broader tenant request path and UCP REST/MCP flow were not re-verified here.
+
+The previous scan documented a local Rebrickable CLI import, transactional catalog persistence, held invalid/unmatched/ambiguous rows, and Admin exception review. It recorded that catalog and commerce Products were separate, tenant association used an explicit Tenant-to-Product module link, and the catalog-to-Product string lookup lacked relational integrity. These statements remain useful context, but their old deep paths have been demoted in the current scope record.
+
+Previously identified opportunities included formal catalog/Product mapping, source-version/digest and rights-evidence handling, migration/backup/rollback documentation, and broader observability/search work. Current requirements analysis should distinguish these inherited observations from the present catalog grouping and cart inventory questions.

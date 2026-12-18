@@ -18,6 +18,8 @@ export type MockBricklinkImportItemInput = {
   product_id?: string | null
   group_id?: string | null
   storage_position?: string | null
+  removed_tenant_link?: boolean
+  removed_sales_channel_id?: string | null
 }
 
 export type MockBricklinkImportGroupIdentity = {
@@ -131,6 +133,14 @@ class MockBricklinkModuleService extends MedusaService({
           item.storage_position !== undefined
             ? item.storage_position
             : current[0]?.storage_position ?? null,
+        removed_tenant_link:
+          item.removed_tenant_link ??
+          current[0]?.removed_tenant_link ??
+          false,
+        removed_sales_channel_id:
+          item.removed_sales_channel_id !== undefined
+            ? item.removed_sales_channel_id
+            : current[0]?.removed_sales_channel_id ?? null,
       }
       const record = current[0]
         ? await this.updateMockBricklinkImportItems(
@@ -357,6 +367,8 @@ class MockBricklinkModuleService extends MedusaService({
         product_id: previous.product_id,
         group_id: previous.group_id,
         storage_position: previous.storage_position,
+        removed_tenant_link: previous.removed_tenant_link ?? false,
+        removed_sales_channel_id: previous.removed_sales_channel_id ?? null,
       }
       if (current) {
         await this.updateMockBricklinkImportItems(

@@ -36,6 +36,7 @@ import { resolveCatalogProductImageFields } from "../../modules/catalog/product-
 import {
   BRICKLINK_TO_REBRICKABLE_COLOR_ID,
   MOCK_BRICKLINK_FIXTURE,
+  MOCK_BRICKLINK_UNMATCHED_PART_NUMBER,
   matchMockBricklinkFixture,
 } from "../../modules/mock-bricklink/fixture"
 import { MOCK_BRICKLINK_MODULE } from "../../modules/mock-bricklink"
@@ -48,13 +49,20 @@ import {
   buildMockImportReview,
   assertProductHandleAvailable,
   assertTenantGroupOwnsProduct,
+  filterInternalStoreProducts,
+  getDefaultMockImportSelection,
   getRoleRecommendation,
   getSelectedImportableItems,
   groupMockImportItems,
+  localProductInventoryId,
+  reconcileTenantProducts,
+  REMOVED_FROM_TENANT_REASON,
   runCompensableBatch,
   type GroupedMockImport,
   type ImportStateRecord,
+  type LocalOnlyProductReview,
   type LocalImportValues,
+  type TenantStoreProductSnapshot,
 } from "./logic"
 
 export type MockBricklinkImportAction =
@@ -86,10 +94,16 @@ type RemoteLink = {
 
 type ProductRecord = {
   id: string
+  title?: string
   handle?: string
+  status?: string
+  tenant_link?: { tenant_id?: string } | null
+  sales_channels?: Array<{ id?: string }>
   metadata?: Record<string, unknown> | null
+  options?: Array<{ id: string; title?: string }>
   variants?: Array<{
     id: string
+    options?: Array<{ option_id?: string; value?: string }>
     calculated_price?: {
       calculated_amount?: number | string
       currency_code?: string
@@ -158,15 +172,66 @@ const processMockBricklinkImportStep = createStep(
     }
 
     const matchedItems = await loadCatalogMatches(catalogService)
-    await importService.upsertImportItems(
+    const previousStates = (await importService.listForTenant(
       input.tenant_id,
-      matchedItems.map((match) => ({
-        inventory_id: String(match.source.inventory_id),
-        catalog_part_id: match.catalog_part_id,
-        disabled_reason: match.disabled_reason,
-        storage_position: match.source.storage_position ?? null,
-      })),
+    )) as ImportStateRecord[]
+    const storeContext = await loadStoreContext(query)
+    const tenantProducts = await loadInternalStoreProducts(
+      query,
+      input.tenant_id,
+      storeContext.currencyCode,
+      storeContext.stockLocationId,
+      storeContext.salesChannelId,
     )
+    const reconciliation = reconcileTenantProducts(
+      matchedItems,
+      previousStates,
+      tenantProducts,
+    )
+    const localValues = reconciliation.localValuesByInventoryId
+    const previewItems = buildMockImportReview(
+      matchedItems,
+      previousStates,
+      localValues,
+    )
+    const previousStateById = new Map(
+      previousStates.map((state) => [state.inventory_id, state]),
+    )
+    const remoteStateInputs = previewItems.map((item) => {
+      const previousState = previousStateById.get(item.inventory_id)
+      const defaultSelected = getDefaultMockImportSelection(item)
+      return {
+        inventory_id: item.inventory_id,
+        catalog_part_id: item.catalog_part_id,
+        selected:
+          input.action === "preview"
+            ? defaultSelected
+            : previousState?.selected ?? defaultSelected,
+        disabled_reason: item.disabled_reason,
+        storage_position: item.storage_position ?? null,
+      }
+    })
+    const localStateInputs = reconciliation.localOnlyProducts.map((product) => {
+      const previousState = previousStateById.get(product.inventory_id)
+      return {
+        inventory_id: product.inventory_id,
+        catalog_part_id: null,
+        selected:
+          input.action === "preview"
+            ? true
+            : previousState?.selected ?? true,
+        disabled_reason: null,
+        product_id: product.product_id,
+        group_id: null,
+        storage_position: null,
+        removed_tenant_link: false,
+        removed_sales_channel_id: null,
+      }
+    })
+    await importService.upsertImportItems(input.tenant_id, [
+      ...remoteStateInputs,
+      ...localStateInputs,
+    ])
 
     if (input.action === "select") {
       if (!input.inventory_ids) {
@@ -181,13 +246,11 @@ const processMockBricklinkImportStep = createStep(
     const states = (await importService.listForTenant(
       input.tenant_id,
     )) as ImportStateRecord[]
-    const storeContext = await loadStoreContext(query)
-    const localValues = await loadLocalValues(
-      query,
-      states,
-      storeContext.currencyCode,
-      storeContext.stockLocationId,
-    )
+    const stateById = new Map(states.map((state) => [state.inventory_id, state]))
+    const localOnlyProducts = reconciliation.localOnlyProducts.map((product) => ({
+      ...product,
+      selected: stateById.get(product.inventory_id)?.selected ?? false,
+    }))
 
     if (input.action === "confirm") {
       const selectedInventoryIds = new Set(
@@ -203,26 +266,46 @@ const processMockBricklinkImportStep = createStep(
           selectedInventoryIds.has(String(match.source.inventory_id)),
         ),
       )
+      const selectedLocalProducts = localOnlyProducts.filter(
+        (product) => product.selected,
+      )
+      const operations = [
+        ...selectedGroups.map((group) => ({ kind: "import" as const, group })),
+        ...selectedLocalProducts.map((product) => ({
+          kind: "remove" as const,
+          product,
+        })),
+      ]
       const run = await importService.createImportRun(
         input.tenant_id,
-        selectedGroups.length,
+        operations.length,
       )
-      const stateById = new Map(states.map((state) => [state.inventory_id, state]))
       const outcome = await runCompensableBatch(
-        selectedGroups,
+        operations,
         run,
         (runId, update) => importService.updateImportRun(runId, update),
-        (group, registerCompensation) =>
-          applyImportGroup({
+        async (operation, registerCompensation) => {
+          if (operation.kind === "remove") {
+            return removeTenantProduct({
+              link,
+              tenantId: input.tenant_id,
+              product: operation.product,
+              salesChannelId: storeContext.salesChannelId,
+              importService,
+              registerCompensation,
+            })
+          }
+          return applyImportGroup({
             container,
             link,
             tenantId: input.tenant_id,
-            group,
+            group: operation.group,
             stateById,
             storeContext,
             importService,
             registerCompensation,
-          }),
+          })
+        },
       )
 
       return new StepResponse<Record<string, unknown>>({
@@ -234,6 +317,7 @@ const processMockBricklinkImportStep = createStep(
 
     return new StepResponse<Record<string, unknown>>({
       items: buildMockImportReview(matchedItems, states, localValues),
+      local_products: localOnlyProducts,
       role: tenant.sync_role,
       recommendation: getRoleRecommendation(tenant.sync_role),
       runs: await importService.listRunsForTenant(input.tenant_id),
@@ -249,7 +333,16 @@ export const mockBricklinkImportWorkflow = createWorkflow(
   },
 )
 
-async function loadCatalogMatches(catalogService: CatalogModuleService) {
+type CatalogMatchService = {
+  listCatalogParts: (filters: {
+    part_number: string[]
+  }) => Promise<Array<{ id: string; part_number: string; name: string }>>
+  listCatalogColors: (filters: {
+    rebrickable_id: number[]
+  }) => Promise<Array<{ id: string; rebrickable_id: number }>>
+}
+
+export async function loadCatalogMatches(catalogService: CatalogMatchService) {
   const partNumbers = [
     ...new Set(MOCK_BRICKLINK_FIXTURE.map((item) => item.item.no)),
   ]
@@ -267,15 +360,15 @@ async function loadCatalogMatches(catalogService: CatalogModuleService) {
     catalogService.listCatalogParts({ part_number: partNumbers }),
     catalogService.listCatalogColors({ rebrickable_id: rebrickableColorIds }),
   ])
-  const matches = matchMockBricklinkFixture(
-    parts as Array<{ id: string; part_number: string; name: string }>,
-    colors as Array<{ id: string; rebrickable_id: number }>,
-  )
+  const matches = matchMockBricklinkFixture(parts, colors)
   const matchedCount = matches.filter((item) => !item.disabled_reason).length
-  if (matchedCount !== 19) {
+  const expectedMatchCount = MOCK_BRICKLINK_FIXTURE.filter(
+    (item) => item.item.no !== MOCK_BRICKLINK_UNMATCHED_PART_NUMBER,
+  ).length
+  if (matchedCount !== expectedMatchCount) {
     throw new MedusaError(
       MedusaError.Types.UNEXPECTED_STATE,
-      `The fixed mock fixture requires 19 catalog matches; found ${matchedCount}`,
+      `The fixed mock fixture requires ${expectedMatchCount} catalog matches; found ${matchedCount}`,
     )
   }
   return matches
@@ -323,19 +416,98 @@ export async function loadStoreContext(query: GraphQuery): Promise<StoreContext>
   }
 }
 
+async function loadInternalStoreProducts(
+  query: GraphQuery,
+  tenantId: string,
+  currencyCode: string,
+  locationId: string,
+  salesChannelId: string,
+): Promise<TenantStoreProductSnapshot[]> {
+  const allProducts: ProductRecord[] = []
+  let skip = 0
+  while (true) {
+    const { data } = await query.graph({
+      entity: "product",
+      fields: [
+        "id",
+        "title",
+        "handle",
+        "status",
+        "metadata",
+        "tenant_link.tenant_id",
+        "sales_channels.id",
+        "options.id",
+        "options.title",
+        "variants.id",
+        "variants.options.option_id",
+        "variants.options.value",
+      ],
+      pagination: { take: 100, skip },
+    })
+    const page = data as ProductRecord[]
+    allProducts.push(...page)
+    if (page.length < 100) {
+      break
+    }
+    skip += page.length
+  }
+  const products = filterInternalStoreProducts(
+    allProducts,
+    tenantId,
+    salesChannelId,
+  )
+  const localValues = await loadLocalValues(
+    query,
+    products.map((product) => product.id),
+    currencyCode,
+    locationId,
+  )
+
+  return products.map((product) => {
+    const metadata = product.metadata ?? {}
+    const conditionOptionId = product.options?.find(
+      (option) => option.title?.toLowerCase() === "condition",
+    )?.id
+    const conditionValue = product.variants?.[0]?.options?.find(
+      (option) => option.option_id === conditionOptionId,
+    )?.value
+    const metadataCondition = metadata.mock_bricklink_condition
+    const newOrUsed =
+      conditionValue === "N" || conditionValue === "U"
+        ? conditionValue
+        : metadataCondition === "N" || metadataCondition === "U"
+          ? metadataCondition
+          : null
+    return {
+      id: product.id,
+      title: product.title ?? product.handle ?? product.id,
+      handle: product.handle,
+      tenant_linked: product.tenant_link?.tenant_id === tenantId,
+      catalog_part_id:
+        typeof metadata.catalog_part_id === "string"
+          ? metadata.catalog_part_id
+          : null,
+      catalog_part_number:
+        typeof metadata.catalog_part_number === "string"
+          ? metadata.catalog_part_number
+          : null,
+      catalog_color_id:
+        typeof metadata.catalog_color_id === "string"
+          ? metadata.catalog_color_id
+          : null,
+      new_or_used: newOrUsed,
+      local: localValues.get(product.id) ?? null,
+      managed_by_mock_import: metadata.mock_bricklink_import === true,
+    }
+  })
+}
+
 async function loadLocalValues(
   query: GraphQuery,
-  states: ImportStateRecord[],
+  productIds: string[],
   currencyCode: string,
   locationId: string,
 ) {
-  const productIds = [
-    ...new Set(
-      states
-        .map((state) => state.product_id)
-        .filter((id): id is string => Boolean(id)),
-    ),
-  ]
   const values = new Map<string, LocalImportValues>()
   if (!productIds.length) {
     return values
@@ -376,40 +548,25 @@ async function loadLocalValues(
       })
     : { data: [] }
   const levels = levelsResult.data as InventoryLevel[]
-  const inventoryIdsByProductId = new Map<string, string[]>()
-  for (const state of states) {
-    if (!state.product_id) {
-      continue
-    }
-    const inventoryIds = inventoryIdsByProductId.get(state.product_id) ?? []
-    inventoryIds.push(state.inventory_id)
-    inventoryIdsByProductId.set(state.product_id, inventoryIds)
-  }
 
   for (const product of products) {
     const variant = product.variants?.[0]
-    if (!variant) {
-      continue
-    }
-    const inventoryItemId =
-      variant.inventory_items?.[0]?.inventory_item_id ??
-      variant.inventory_items?.[0]?.id
-    const level = levels.find(
-      (item) => item.inventory_item_id === inventoryItemId,
+    const variantInventoryIds = (variant?.inventory_items ?? [])
+      .map((item) => item.inventory_item_id ?? item.id)
+      .filter((id): id is string => Boolean(id))
+    const matchingLevels = levels.filter((level) =>
+      variantInventoryIds.includes(level.inventory_item_id),
     )
-    const price = variant.calculated_price?.calculated_amount
-    const sourceInventoryIds = inventoryIdsByProductId.get(product.id) ?? []
-    if (sourceInventoryIds.length && price !== undefined && level) {
-      const localValue: LocalImportValues = {
-        product_id: product.id,
-        unit_price: Number(price).toFixed(2),
-        quantity: level.stocked_quantity,
-        currency_code: currencyCode,
-      }
-      for (const inventoryId of sourceInventoryIds) {
-        values.set(inventoryId, localValue)
-      }
-    }
+    const price = variant?.calculated_price?.calculated_amount
+    values.set(product.id, {
+      product_id: product.id,
+      unit_price: price === undefined ? null : Number(price).toFixed(2),
+      quantity: matchingLevels.length
+        ? matchingLevels.reduce((sum, level) => sum + level.stocked_quantity, 0)
+        : null,
+      currency_code: currencyCode,
+      managed_by_mock_import: product.metadata?.mock_bricklink_import === true,
+    })
   }
   return values
 }
@@ -449,7 +606,18 @@ export async function applyImportGroup(input: {
     new_or_used: group.new_or_used,
     unit_price: group.unit_price,
   }
-  let ownedGroup = await importService.findGroup(tenantId, identity)
+  const priorGroupIds = new Set(
+    group.matches
+      .map((match) => stateById.get(String(match.source.inventory_id))?.group_id)
+      .filter((id): id is string => Boolean(id)),
+  )
+  const previousGroups = (await importService.listGroupsForTenant(
+    tenantId,
+  )) as MockBricklinkImportGroupRecord[]
+  let ownedGroup =
+    previousGroups.find(
+      (candidate) => priorGroupIds.has(candidate.id) && candidate.product_id,
+    ) ?? (await importService.findGroup(tenantId, identity))
   if (!ownedGroup) {
     ownedGroup = await importService.createImportGroup(
       tenantId,
@@ -527,6 +695,94 @@ export async function applyImportGroup(input: {
     }),
   )
   return productId
+}
+
+async function removeTenantProduct(input: {
+  link: RemoteLink
+  tenantId: string
+  product: LocalOnlyProductReview
+  salesChannelId: string
+  importService: MockBricklinkModuleService
+  registerCompensation: (compensation: () => Promise<void>) => void
+}) {
+  const {
+    link,
+    tenantId,
+    product,
+    salesChannelId,
+    importService,
+    registerCompensation,
+  } = input
+  const inventoryId = product.inventory_id
+  const previousItems = (await importService.listForTenant(tenantId)).filter(
+    (item) => item.inventory_id === inventoryId,
+  )
+  registerCompensation(() =>
+    importService.restoreImportItems(tenantId, [inventoryId], previousItems),
+  )
+
+  const tenantProductLink = {
+    [Modules.PRODUCT]: { product_id: product.product_id },
+    [TENANT_MODULE]: { tenant_id: tenantId },
+  }
+  const salesChannelProductLink = {
+    [Modules.PRODUCT]: { product_id: product.product_id },
+    [Modules.SALES_CHANNEL]: { sales_channel_id: salesChannelId },
+  }
+  const removableLinks = [
+    { definition: tenantProductLink, tenant: true },
+    {
+      definition: salesChannelProductLink,
+      tenant: false,
+    },
+  ]
+  let removedTenantLink = false
+  let removedSalesChannelId: string | null = null
+  for (const removable of removableLinks) {
+    const existing = await link.list(
+      removable.definition,
+      { asLinkDefinition: true },
+    )
+    if (!existing.length) {
+      continue
+    }
+
+    await link.dismiss([removable.definition])
+    if (removable.tenant) {
+      removedTenantLink = true
+    } else {
+      removedSalesChannelId = salesChannelId
+    }
+    registerCompensation(async () => {
+      const currentLinks = await link.list(
+        removable.definition,
+        { asLinkDefinition: true },
+      )
+      if (!currentLinks.length) {
+        await link.create([removable.definition])
+      }
+    })
+  }
+  if (!removedTenantLink && !removedSalesChannelId) {
+    throw new MedusaError(
+      MedusaError.Types.CONFLICT,
+      `Product ${product.product_id} is no longer linked to this store`,
+    )
+  }
+
+  await importService.upsertImportItems(tenantId, [
+    {
+      inventory_id: inventoryId,
+      catalog_part_id: null,
+      selected: false,
+      disabled_reason: REMOVED_FROM_TENANT_REASON,
+      product_id: product.product_id,
+      group_id: null,
+      storage_position: null,
+      removed_tenant_link: removedTenantLink,
+      removed_sales_channel_id: removedSalesChannelId,
+    },
+  ])
 }
 
 async function createOwnedGroupProduct(input: {
@@ -920,6 +1176,46 @@ async function resetImportedRecords(
   const link = container.resolve<RemoteLink>(
     ContainerRegistrationKeys.LINK,
   )
+  const localRemovalStates = (await importService.listForTenant(
+    tenantId,
+  )) as ImportStateRecord[]
+  for (const state of localRemovalStates) {
+    if (
+      state.disabled_reason !== REMOVED_FROM_TENANT_REASON ||
+      !state.product_id
+    ) {
+      continue
+    }
+    if (state.removed_tenant_link) {
+      const tenantProductLink = {
+        [Modules.PRODUCT]: { product_id: state.product_id },
+        [TENANT_MODULE]: { tenant_id: tenantId },
+      }
+      const ownershipLinks = await link.list(
+        tenantProductLink,
+        { asLinkDefinition: true },
+      )
+      if (!ownershipLinks.length) {
+        await link.create([tenantProductLink])
+      }
+    }
+    if (state.removed_sales_channel_id) {
+      const salesChannelProductLink = {
+        [Modules.PRODUCT]: { product_id: state.product_id },
+        [Modules.SALES_CHANNEL]: {
+          sales_channel_id: state.removed_sales_channel_id,
+        },
+      }
+      const salesChannelLinks = await link.list(
+        salesChannelProductLink,
+        { asLinkDefinition: true },
+      )
+      if (!salesChannelLinks.length) {
+        await link.create([salesChannelProductLink])
+      }
+    }
+  }
+
   const provenProductIds: string[] = []
   for (const group of groups) {
     if (!group.product_id) {
@@ -973,6 +1269,25 @@ async function resetImportedRecords(
     await deleteInventoryItemWorkflow(container).run({
       input: inventoryItemIds,
     })
+  }
+  for (const state of localRemovalStates) {
+    if (
+      state.disabled_reason !== REMOVED_FROM_TENANT_REASON ||
+      !state.product_id
+    ) {
+      continue
+    }
+    await importService.upsertImportItems(tenantId, [
+      {
+        inventory_id: state.inventory_id,
+        catalog_part_id: null,
+        selected: false,
+        disabled_reason: null,
+        product_id: state.product_id,
+        group_id: null,
+        storage_position: null,
+      },
+    ])
   }
   await importService.removeForTenant(tenantId)
 }

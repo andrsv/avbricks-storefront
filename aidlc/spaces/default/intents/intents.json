@@ -38,5 +38,21 @@
     "scope": "poc",
     "status": "complete",
     "request": "2e200e7f"
+  },
+  {
+    "uuid": "01a27bd8-0355-706d-948d-a5658ea5575f",
+    "slug": "nok-currency",
+    "dirName": "261215-nok-currency",
+    "scope": "express",
+    "status": "in-flight",
+    "request": "dc4c2cb7"
+  },
+  {
+    "uuid": "01a27bdf-51ff-7954-aadd-7277f2a519f7",
+    "slug": "catalog-grouping",
+    "dirName": "261215-catalog-grouping",
+    "scope": "bugfix",
+    "status": "in-flight",
+    "request": "fcfe3260"
   }
 ]

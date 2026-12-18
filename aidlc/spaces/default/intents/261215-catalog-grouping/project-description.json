@@ -1,0 +1,1 @@
+"We have a file named part_categories.csv. It should be used when categorizing the items. Also, the part_num from parts.csv should be used when grouping parts. For example, each part can have multiple colors."

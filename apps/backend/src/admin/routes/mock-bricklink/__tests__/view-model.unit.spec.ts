@@ -23,6 +23,7 @@ const matched: MockBricklinkReviewRecord = {
     unit_price: "0.10",
     quantity: 3,
     currency_code: "eur",
+    managed_by_mock_import: true,
   },
   differences: [
     { field: "unit_price", source_value: "0.12", local_value: "0.10" },
@@ -55,9 +56,12 @@ test("maps difference fields and keeps matched catalog items selectable", () => 
   expect(view.rows[0]).toMatchObject({
     canSelect: true,
     selected: true,
+    kind: "existing",
     differenceFields: ["unit_price", "quantity"],
     local: { currency_code: "eur" },
   })
+  expect(view.addRows).toHaveLength(0)
+  expect(view.existingRows).toHaveLength(1)
 })
 
 test("disables unmatched fixture items and exposes the disabled reason", () => {
@@ -80,6 +84,28 @@ test("shows the role-specific recommendation and never enables remote updates", 
     recommendation: "Update store data from received mock data",
     storeUpdateEnabled: true,
     remoteUpdateEnabled: false,
+  })
+})
+
+test("keeps local-only products separate and marks them for storefront removal", () => {
+  const view = toMockBricklinkViewModel([], "slave", [], [
+    {
+      inventory_id: "local-product:prod_shirt",
+      product_id: "prod_shirt",
+      title: "T-shirt",
+      handle: "t-shirt",
+      local: null,
+      selected: true,
+      shared_channel_only: true,
+    },
+  ])
+
+  expect(view.localOnlyRows[0]).toMatchObject({
+    kind: "remove",
+    canSelect: true,
+    selected: true,
+    title: "T-shirt",
+    shared_channel_only: true,
   })
 })
 

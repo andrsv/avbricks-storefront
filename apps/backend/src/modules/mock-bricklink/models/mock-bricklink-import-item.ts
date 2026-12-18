@@ -11,6 +11,8 @@ const MockBricklinkImportItem = model
     product_id: model.text().nullable(),
     group_id: model.text().nullable(),
     storage_position: model.text().nullable(),
+    removed_tenant_link: model.boolean().default(false),
+    removed_sales_channel_id: model.text().nullable(),
   })
   .indexes([
     {

@@ -43,6 +43,8 @@ export const BRICKLINK_TO_REBRICKABLE_COLOR_ID: Readonly<
   39: 3,
 }
 
+export const MOCK_BRICKLINK_UNMATCHED_PART_NUMBER = "MOCK-FAKE-PART"
+
 export const MOCK_BRICKLINK_FIXTURE: readonly MockBricklinkInventoryItem[] = [
   makeItem(100001, "3001", 11, 4, "0.12", "N"),
   makeItem(100002, "3002", 7, 8, "0.08", "N"),
@@ -63,7 +65,9 @@ export const MOCK_BRICKLINK_FIXTURE: readonly MockBricklinkInventoryItem[] = [
   makeItem(100017, "3034", 6, 3, "0.22", "U"),
   makeItem(100018, "3035", 39, 2, "0.31", "N"),
   makeItem(100019, "3036", 5, 5, "0.28", "N"),
-  makeItem(199999, "MOCK-FAKE-PART", 11, 1, "9.99", "N"),
+  makeItem(100020, "3009", 11, 3, "0.11", "N"),
+  makeItem(100021, "3622", 39, 5, "0.09", "N"),
+  makeItem(199999, MOCK_BRICKLINK_UNMATCHED_PART_NUMBER, 11, 1, "9.99", "N"),
 ]
 
 export function matchMockBricklinkFixture(
