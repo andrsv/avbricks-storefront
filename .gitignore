@@ -91,3 +91,4 @@ aidlc/diagnostics/
 
 # Reproducible catalog source downloads and staged files
 catalog-downloads/
+catalog/inventory_parts.csv
